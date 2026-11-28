@@ -199,6 +199,6 @@ test_nesting_and_name_limits_default_to_four() {
 }
 
 test_the_plugin_has_no_errors_over_all_files() {
-  run_in "$PLUGIN_ROOT" check --all
+  run_in "$REPO_ROOT" check --all
   assert_match '^codemaster: 0 errors' "$(printf '%s\n' "$OUTPUT" | tail -n 1)"
 }

@@ -2,13 +2,13 @@
 
 test_shell_code_avoids_bash_4_features() {
   local found
-  found=$(cd "$PLUGIN_ROOT" && grep -n -E 'declare -A|local -A|mapfile|readarray|\$\{[A-Za-z_]+(,,|\^\^)\}|&>>|\|&|coproc|local -n|\[\[ -v ' bin/codemaster.sh lib/*.sh tests/*.sh | grep -v -E 'grep -n -E|^[^:]+:[0-9]+: *#')
+  found=$(cd "$REPO_ROOT" && grep -n -E 'declare -A|local -A|mapfile|readarray|\$\{[A-Za-z_]+(,,|\^\^)\}|&>>|\|&|coproc|local -n|\[\[ -v ' plugins/codemaster/bin/codemaster.sh plugins/codemaster/lib/*.sh tests/*.sh | grep -v -E 'grep -n -E|^[^:]+:[0-9]+: *#')
   assert_equal "" "$found"
 }
 
 test_shell_code_has_valid_syntax() {
   local file
-  for file in "$PLUGIN_ROOT"/bin/codemaster.sh "$PLUGIN_ROOT"/lib/*.sh "$PLUGIN_ROOT"/tests/*.sh; do
+  for file in "$PLUGIN_ROOT"/bin/codemaster.sh "$PLUGIN_ROOT"/lib/*.sh "$REPO_ROOT"/tests/*.sh; do
     bash -n "$file" || fail "syntax error in $file"
   done
 }
@@ -57,7 +57,7 @@ test_unicode_escapes_become_utf8() {
 
 test_globs() {
   local result
-  result=$(printf 'src/a.ts\nsrc/deep/b.ts\ntests/fixtures/x/y.ts\nlib/c.py\n' | LC_ALL=C awk -f "$PLUGIN_ROOT/lib/awk/util.awk" -f "$PLUGIN_ROOT/tests/glob.awk")
+  result=$(printf 'src/a.ts\nsrc/deep/b.ts\ntests/fixtures/x/y.ts\nlib/c.py\n' | LC_ALL=C awk -f "$PLUGIN_ROOT/lib/awk/util.awk" -f "$REPO_ROOT/tests/glob.awk")
   assert_equal "src/a.ts src/*.ts
 src/a.ts src/**/*.ts
 src/deep/b.ts src/**/*.ts

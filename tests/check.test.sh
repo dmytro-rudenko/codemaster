@@ -146,6 +146,6 @@ test_exclude_skips_files() {
 }
 
 test_the_plugin_passes_its_own_checks() {
-  run_in "$PLUGIN_ROOT" check lib
+  run_in "$REPO_ROOT" check plugins/codemaster/lib
   assert_match '^codemaster: 0 errors' "$(printf '%s\n' "$OUTPUT" | tail -n 1)"
 }

@@ -4,16 +4,21 @@ frontmatter() {
   awk 'NR == 1 && $0 == "---" { inside = 1; next } inside && $0 == "---" { exit } inside { print }' "$PLUGIN_ROOT/$1"
 }
 
+repo_json_value() {
+  awk -f "$PLUGIN_ROOT/lib/awk/json.awk" "$REPO_ROOT/$1" | awk -F '\t' -v path="$2" '$1 == path { print $3 }'
+}
+
 json_value() {
   awk -f "$PLUGIN_ROOT/lib/awk/json.awk" "$PLUGIN_ROOT/$1" | awk -F '\t' -v path="$2" '$1 == path { print $3 }'
 }
 
 test_plugin_manifest() {
-  assert_equal "code-organizer" "$(json_value .claude-plugin/plugin.json name)"
+  assert_equal "codemaster" "$(json_value .claude-plugin/plugin.json name)"
   assert_equal "0.4.0" "$(json_value .claude-plugin/plugin.json version)"
   assert_equal "" "$(json_value .claude-plugin/plugin.json hooks)"
-  assert_equal "code-organizer" "$(json_value .claude-plugin/marketplace.json plugins/0/name)"
-  assert_equal "0.4.0" "$(json_value .claude-plugin/marketplace.json plugins/0/version)"
+  assert_equal "codemaster" "$(repo_json_value .claude-plugin/marketplace.json plugins/0/name)"
+  assert_equal "0.4.0" "$(repo_json_value .claude-plugin/marketplace.json plugins/0/version)"
+  assert_equal "./plugins/codemaster" "$(repo_json_value .claude-plugin/marketplace.json plugins/0/source)"
 }
 
 test_hooks_run_the_bash_cli() {
@@ -35,17 +40,18 @@ test_skills_carry_their_names_and_versions() {
 }
 
 test_readme_in_english_with_an_install_section() {
-  assert_match '^## Install$' "$(cat "$PLUGIN_ROOT/README.md")"
+  assert_match '^## Install$' "$(cat "$REPO_ROOT/README.md")"
 }
 
 test_no_node_toolchain_is_left() {
   assert_no_file "$PLUGIN_ROOT/package.json"
-  assert_equal "" "$(cd "$PLUGIN_ROOT" && git ls-files | grep -E '(^|/)node_modules/|^src/|\.ts$' | grep -v '^tests/fixtures/')"
+  assert_equal "" "$(cd "$REPO_ROOT" && git ls-files | grep -E '(^|/)node_modules/|(^|/)src/|\.ts$' | grep -v '^tests/fixtures/')"
 }
 
 test_docs_name_the_bash_cli() {
   local file
-  for file in README.md skills/codemaster/SKILL.md skills/codemaster-audit/SKILL.md skills/codemaster/references/rules.md skills/codemaster/references/tournament.md skills/codemaster/references/libraries.md; do
+  assert_not_contains "$(cat "$REPO_ROOT/README.md")" "codemaster.ts"
+  for file in skills/codemaster/SKILL.md skills/codemaster-audit/SKILL.md skills/codemaster/references/rules.md skills/codemaster/references/tournament.md skills/codemaster/references/libraries.md; do
     assert_not_contains "$(cat "$PLUGIN_ROOT/$file")" "codemaster.ts"
   done
 }

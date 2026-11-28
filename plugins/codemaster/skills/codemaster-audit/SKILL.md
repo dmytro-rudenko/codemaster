@@ -7,9 +7,9 @@ disable-model-invocation: true
 
 # codemaster audit
 
-Run over the existing code, not over the changes of the branch. The user starts it with `/code-organizer:codemaster-audit [path]`; the hook never calls it.
+Run over the existing code, not over the changes of the branch. The user starts it with `/codemaster:codemaster-audit [path]`; the hook never calls it.
 
-Follow the `codemaster` skill (`code-organizer:codemaster`) for the priority order (project rules, then dominant conventions, then codemaster defaults), for the rules while coding, and for the `rules.<id>` + `reason` escape when a finding contradicts a project rule. Every command is `bash "${CLAUDE_PLUGIN_ROOT}/bin/codemaster.sh" <subcommand>`, run from the project root.
+Follow the `codemaster` skill (`codemaster:codemaster`) for the priority order (project rules, then dominant conventions, then codemaster defaults), for the rules while coding, and for the `rules.<id>` + `reason` escape when a finding contradicts a project rule. Every command is `bash "${CLAUDE_PLUGIN_ROOT}/bin/codemaster.sh" <subcommand>`, run from the project root.
 
 ## Steps
 

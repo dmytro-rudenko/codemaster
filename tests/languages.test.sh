@@ -16,7 +16,7 @@ test_polyglot_findings_are_exact() {
   local directory
   directory=$(copy_fixture polyglot)
   run_in "$directory" check src
-  assert_equal "$(cat "$PLUGIN_ROOT/tests/fixtures/polyglot.expected")" "$(triples "$OUTPUT")"
+  assert_equal "$(cat "$REPO_ROOT/tests/fixtures/polyglot.expected")" "$(triples "$OUTPUT")"
 }
 
 test_test_mirror_follows_each_language_convention() {
