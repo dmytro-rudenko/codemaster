@@ -95,7 +95,7 @@ Every field, the defaults, the layout detection and examples for each rule are i
 
 ## Commands
 
-The hooks and skills call the CLI; you can call it too: `bash <plugin>/bin/codemaster.sh <command>`.
+The hooks and skills call the CLI; you can call it too: `bash <plugin>/cli/codemaster.sh <command>`.
 
 | Command | Does |
 |---|---|
