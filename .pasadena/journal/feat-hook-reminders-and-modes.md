@@ -28,3 +28,5 @@ codemaster: хук не губить невиправлені знахідки (
 - 01:24 ⏸ pause · exit · HEAD=1832a8c · dirty: .pasadena/
 - 01:27 ▶ start · feat/hook-reminders-and-modes @ 1832a8c
 - 01:33 ✎ Builder check: 5 питань, усі закрито в спеці як мої рішення (finish викликає і модель; libraries лише для змінених маніфестів; stop_hook_active теж оновлює open-findings; configHash; finish без аргументів = --status); питань до користувача немає
+- 01:33 ● 20d4cfe docs(spec): commit gate, edit check and open findings at session start
+- 01:33 ✎ Спеку закомічено, draft PR #10 відкрито
