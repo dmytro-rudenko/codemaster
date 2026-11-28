@@ -29,8 +29,8 @@ dryer: unchecked: bash (dryer не читає bash). kcov: unavailable (build fa
 - `git commit` у heredoc або в рядку `bash -c '…git commit…'` — не розпізнається (перше слово сегмента `bash`); очікувано пропускається.
 - `file_path` з пробілами в імені — PostToolUse має знайти файл і дати знахідки.
 - `open-findings.json` нечитабельний (обрізаний) — `SessionStart` мовчить, `Stop` переписує його.
-- Гілка без бази (`main` без комітів) — межа коміту не падає, а пропускає коміт.
-- Видалений на гілці `package.json` з описаними бібліотеками — `libraries` відкрита через `remove`.
+- Репозиторій без комітів — межа коміту не падає: код 0, а вивід порожній або валідний `deny`.
+- Пакет з описом видалено з `package.json` на гілці — `libraries` відкрита через `remove` (видалений цілком `package.json` дає `package.json: missing`, і `remove` не друкується — так працює `cm_library_diff`).
 
 Constraint check: 6 constraints, end state covered by Task 0: `test_the_repository_itself_has_no_new_errors`.
 
@@ -42,7 +42,7 @@ Constraint check: 6 constraints, end state covered by Task 0: `test_the_reposito
 **Executor:** claude
 **Covers:** усі пункти розділу 6 спеки; кінцевий стан «`check --all` у корені репозиторію не дає нових `error` у `plugins/codemaster/lib`».
 
-- [ ] **Step 1: перенести `prepared_repository` і додати хелпери в `tests/lib.sh`.** Видалити `prepared_repository` з `tests/hook.test.sh` (рядки 5–15) і додати в кінець `tests/lib.sh`:
+- [x] **Step 1: перенести `prepared_repository` і додати хелпери в `tests/lib.sh`.** Видалити `prepared_repository` з `tests/hook.test.sh` (рядки 5–15) і додати в кінець `tests/lib.sh`:
 
 ```bash
 # prepared_repository [config|none|default]: the modular fixture on branch "work"; default config turns the digest off.
@@ -103,7 +103,7 @@ add_clean_module() {
 }
 ```
 
-- [ ] **Step 2: доповнити `tests/hook.test.sh`** (наявні тести не змінюються, крім видаленого `prepared_repository`):
+- [x] **Step 2: доповнити `tests/hook.test.sh`** (наявні тести не змінюються, крім видаленого `prepared_repository`):
 
 ```bash
 test_the_stop_reason_names_finish_and_no_heavy_steps() {
@@ -163,7 +163,7 @@ test_an_active_stop_updates_open_findings_without_output() {
 }
 ```
 
-- [ ] **Step 3: `tests/session.test.sh`:**
+- [x] **Step 3: `tests/session.test.sh`:**
 
 ```bash
 # SessionStart: the count of open errors.
@@ -215,7 +215,7 @@ test_an_unreadable_state_file_is_quiet() {
 }
 ```
 
-- [ ] **Step 4: `tests/edit-hook.test.sh`:**
+- [x] **Step 4: `tests/edit-hook.test.sh`:**
 
 ```bash
 # PostToolUse: findings of one edited file as additionalContext.
@@ -294,7 +294,7 @@ test_outside_git_the_edit_hook_is_silent() {
 }
 ```
 
-- [ ] **Step 5: `tests/gate.test.sh`:**
+- [x] **Step 5: `tests/gate.test.sh`:**
 
 ```bash
 # PreToolUse: the commit gate.
@@ -422,7 +422,7 @@ test_a_clean_and_confirmed_branch_commits() {
 }
 ```
 
-- [ ] **Step 6: `tests/finish.test.sh`:**
+- [x] **Step 6: `tests/finish.test.sh`:**
 
 ```bash
 # CLI: finish --status | --done.
@@ -490,7 +490,7 @@ test_an_unknown_argument_is_a_usage_error() {
 }
 ```
 
-- [ ] **Step 7: `tests/manifest.test.sh`.** У `test_plugin_manifest` замінити обидва `"0.4.0"` на `"0.5.0"`; у `test_skills_carry_their_names_and_versions` замінити `0\.4\.0` на `0\.5\.0` в обох рядках і додати:
+- [x] **Step 7: `tests/manifest.test.sh`.** У `test_plugin_manifest` замінити обидва `"0.4.0"` на `"0.5.0"`; у `test_skills_carry_their_names_and_versions` замінити `0\.4\.0` на `0\.5\.0` в обох рядках і додати:
 
 ```bash
   assert_match '^name: finish$' "$(frontmatter skills/finish/SKILL.md)"
@@ -522,7 +522,7 @@ test_the_repository_itself_has_no_new_errors() {
 
 У `test_docs_name_the_bash_cli` додати `skills/finish/SKILL.md` до списку файлів.
 
-- [ ] **Step 8: запустити й побачити червоне** — `bash tests/run.sh`, expect рядок `FAIL` для кожного нового тесту, крім `test_the_repository_itself_has_no_new_errors` (може бути зеленим одразу), і останній рядок `<N> passed, <F> failed, <S> skipped` з `F > 0`: поведінки ще немає.
+- [x] **Step 8: запустити й побачити червоне** — `bash tests/run.sh`, expect рядок `FAIL` для кожного нового тесту, крім `test_the_repository_itself_has_no_new_errors` (може бути зеленим одразу), і останній рядок `<N> passed, <F> failed, <S> skipped` з `F > 0`: поведінки ще немає.
 
 ---
 
