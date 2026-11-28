@@ -1,7 +1,7 @@
 ---
 branch: feat/hook-reminders-and-modes
 spec: docs/sdd/specs/2026-11-29-hook-reminders-and-modes.md
-plan: -
+plan: docs/sdd/plans/2026-11-29-hook-reminders-and-modes.md
 codex-mode: explore
 status: in-progress
 started: 2026-11-29
@@ -12,9 +12,9 @@ codemaster: хук не губить невиправлені знахідки (
 Готово, коли спека погоджена, план виконано, тести зелені.
 
 ## Now
-1. Shaping завершено: спека написана, builder check пройдено, draft PR відкрито.
-2. Чекаємо, що користувач перечитає спеку.
-3. Далі: після схвалення — leonard (план) за docs/sdd/specs/2026-11-29-hook-reminders-and-modes.md.
+1. Building: план погоджено (8 задач, 4 хвилі), стартує хвиля 0.
+2. Нічого не блокує.
+3. Далі: wolowitz, Task 0 — приймальні тести, `bash tests/run.sh` має дати FAIL нових тестів.
 
 ## Timeline
 
@@ -30,3 +30,7 @@ codemaster: хук не губить невиправлені знахідки (
 - 01:33 ✎ Builder check: 5 питань, усі закрито в спеці як мої рішення (finish викликає і модель; libraries лише для змінених маніфестів; stop_hook_active теж оновлює open-findings; configHash; finish без аргументів = --status); питань до користувача немає
 - 01:33 ● 20d4cfe docs(spec): commit gate, edit check and open findings at session start
 - 01:33 ✎ Спеку закомічено, draft PR #10 відкрито
+- 01:33 ● fa147ce chore(journal): spec committed, draft PR #10
+- 01:33 ⏸ pause · exit · HEAD=fa147ce
+- 01:36 ▶ start · feat/hook-reminders-and-modes @ fa147ce
+- 01:45 ✎ План погоджено: 8 задач у 4 хвилях; libraries — лише пакети, додані/змінені відносно бази
