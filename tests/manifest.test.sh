@@ -10,10 +10,10 @@ json_value() {
 
 test_plugin_manifest() {
   assert_equal "code-organizer" "$(json_value .claude-plugin/plugin.json name)"
-  assert_equal "0.3.0" "$(json_value .claude-plugin/plugin.json version)"
+  assert_equal "0.4.0" "$(json_value .claude-plugin/plugin.json version)"
   assert_equal "" "$(json_value .claude-plugin/plugin.json hooks)"
   assert_equal "code-organizer" "$(json_value .claude-plugin/marketplace.json plugins/0/name)"
-  assert_equal "0.3.0" "$(json_value .claude-plugin/marketplace.json plugins/0/version)"
+  assert_equal "0.4.0" "$(json_value .claude-plugin/marketplace.json plugins/0/version)"
 }
 
 test_hooks_run_the_bash_cli() {
