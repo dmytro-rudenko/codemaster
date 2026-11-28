@@ -21,7 +21,7 @@ if ! grep -q 'codemaster: using ast-grep' "$TEST_ROOT/install.log"; then
   exit 1
 fi
 
-for file in "$PLUGIN_ROOT"/tests/*.test.sh; do
+for file in "$REPO_ROOT"/tests/*.test.sh; do
   case "$(basename "$file")" in
     *"$file_filter"*) ;;
     *) continue ;;

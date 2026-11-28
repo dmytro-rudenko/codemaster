@@ -42,7 +42,7 @@ The checked rules (layout, naming, parameters, nesting, tests, packages) are lis
 
 ## After the Stop hook
 
-The hook blocks with a report that starts with `Run the codemaster skill (code-organizer:codemaster) for this branch.` Work through these steps in order.
+The hook blocks with a report that starts with `Run the codemaster skill (codemaster:codemaster) for this branch.` Work through these steps in order.
 
 1. Read the report, then `CLAUDE.md`, `AGENTS.md` and `CONTRIBUTING*`.
    - Project rules outrank codemaster. When a `check` finding contradicts a project rule, do not fix it. Write `rules.<id>` into `.codemaster.json` (`"off"` or a new value, for example `{"max": 8}`) with a `reason` that quotes the project rule, and name this in the final report.

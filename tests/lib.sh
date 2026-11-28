@@ -1,6 +1,7 @@
 # Test helpers, sourced by tests/run.sh. Bash 3.2 compatible.
 
-PLUGIN_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+PLUGIN_ROOT="$REPO_ROOT/plugins/codemaster"
 CODEMASTER="$PLUGIN_ROOT/bin/codemaster.sh"
 
 fail() {
@@ -55,7 +56,7 @@ run_in() {
 copy_fixture() {
   local directory
   directory=$(mktemp -d "$TEST_TMP/fixture.XXXXXX")
-  cp -R "$PLUGIN_ROOT/tests/fixtures/$1/." "$directory/"
+  cp -R "$REPO_ROOT/tests/fixtures/$1/." "$directory/"
   if [ -d "$directory/fake_modules" ]; then
     mv "$directory/fake_modules" "$directory/node_modules"
     if [ -d "$directory/node_modules/.bin" ]; then

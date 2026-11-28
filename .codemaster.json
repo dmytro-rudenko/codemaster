@@ -1,6 +1,6 @@
 {
   "layout": "off",
-  "sourceRoot": "lib",
+  "sourceRoot": "plugins/codemaster/lib",
   "entrypoints": [],
   "exclude": [
     "tests/fixtures/**"
