@@ -105,3 +105,57 @@ skip() {
   printf '%s\n' "$*" >&2
   exit 77
 }
+
+# A TypeScript function with one parameter over the limit.
+SIX_PARAMETERS='export function sixParameters(first: number, second: number, third: number, fourth: number, fifth: number, sixth: number) { return first; }'
+
+# prepared_repository [config|none|default]: the modular fixture on branch "work"; default config turns the digest off.
+prepared_repository() {
+  local directory
+  directory=$(copy_fixture modular)
+  init_repository "$directory"
+  if [ "${1:-default}" = "default" ]; then
+    printf '{"libraryDigest": false}' > "$directory/.codemaster.json"
+  elif [ "$1" != "none" ]; then
+    printf '%s' "$1" > "$directory/.codemaster.json"
+  fi
+  printf '%s\n' "$directory"
+}
+
+# A JSON string literal for any text.
+json_string() {
+  printf '%s' "$1" | awk 'BEGIN { RS = "\001" } { text = $0 } END { gsub(/\\/, "\\\\", text); gsub(/"/, "\\\"", text); gsub(/\n/, "\\n", text); gsub(/\t/, "\\t", text); printf "\"%s\"", text }'
+}
+
+# gate_hook <dir> <command>: the PreToolUse hook on a Bash call; sets STATUS, OUTPUT, ERRORS.
+gate_hook() {
+  OUTPUT=$(printf '{"cwd": %s, "hook_event_name": "PreToolUse", "tool_name": "Bash", "tool_input": {"command": %s}}' "$(json_string "$1")" "$(json_string "$2")" | "$CODEMASTER" hook-pre-tool-use 2> "$TEST_TMP/stderr")
+  STATUS=$?
+  ERRORS=$(cat "$TEST_TMP/stderr")
+}
+
+# edit_hook <dir> <file_path> [tool]: the PostToolUse hook after an Edit; sets STATUS, OUTPUT, ERRORS.
+edit_hook() {
+  OUTPUT=$(printf '{"cwd": %s, "hook_event_name": "PostToolUse", "tool_name": "%s", "tool_input": {"file_path": %s}}' "$(json_string "$1")" "${3:-Edit}" "$(json_string "$2")" | "$CODEMASTER" hook-post-tool-use 2> "$TEST_TMP/stderr")
+  STATUS=$?
+  ERRORS=$(cat "$TEST_TMP/stderr")
+}
+
+# session_hook <dir>: the SessionStart hook; sets STATUS, OUTPUT.
+session_hook() {
+  OUTPUT=$(printf '{"cwd": %s}' "$(json_string "$1")" | "$CODEMASTER" hook-session-start 2> "$TEST_TMP/stderr")
+  STATUS=$?
+}
+
+# The value of a string field ("additionalContext", "permissionDecisionReason") with \n and \" unescaped.
+hook_field() {
+  printf '%s' "$1" | sed -e "s/.*\"$2\":\"//" -e 's/"}}$//' -e 's/\\n/\
+/g' -e 's/\\"/"/g'
+}
+
+# A clean module with a function and its mirror test, for gate and finish tests.
+add_clean_module() {
+  printf 'export function addTwo(value: number): number {\n  return value + 2;\n}\n' > "$1/src/user/add.ts"
+  mkdir -p "$1/tests/user"
+  printf "import { addTwo } from '../../src/user/add';\n" > "$1/tests/user/add.test.ts"
+}

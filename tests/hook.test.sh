@@ -1,26 +1,12 @@
 # The Stop and SessionStart hooks.
 
-SIX_PARAMETERS='export function sixParameters(first: number, second: number, third: number, fourth: number, fifth: number, sixth: number) { return first; }'
-
-prepared_repository() {
-  local directory
-  directory=$(copy_fixture modular)
-  init_repository "$directory"
-  if [ "${1:-default}" = "default" ]; then
-    printf '{"libraryDigest": false}' > "$directory/.codemaster.json"
-  elif [ "$1" != "none" ]; then
-    printf '%s' "$1" > "$directory/.codemaster.json"
-  fi
-  printf '%s\n' "$directory"
-}
-
 test_a_changed_file_with_a_violation_blocks_the_stop_once() {
   local directory reason
   directory=$(prepared_repository)
   printf '%s\n' "$SIX_PARAMETERS" >> "$directory/src/user/user.service.ts"
   stop_hook "$directory"
   assert_equal 0 "$STATUS"
-  assert_match '^\{"decision":"block","reason":"Run the codemaster skill \(codemaster:codemaster\) for this branch\.' "$OUTPUT"
+  assert_match '^\{"decision":"block","reason":"Run the codemaster skill \(codemaster:codemaster\) for this branch: ' "$OUTPUT"
   reason=$(hook_reason "$OUTPUT")
   assert_match 'max-params src/user/user\.service\.ts:5' "$reason"
   stop_hook "$directory"
@@ -165,4 +151,60 @@ test_a_reported_stylesheet_is_not_repeated_when_only_a_source_changes() {
   reason=$(hook_reason "$OUTPUT")
   assert_contains "$reason" "max-params src/order/order.service.ts"
   assert_not_contains "$reason" "button.styles.css"
+}
+
+test_the_stop_reason_names_finish_and_no_heavy_steps() {
+  local directory reason
+  directory=$(prepared_repository)
+  printf '%s\n' "$SIX_PARAMETERS" >> "$directory/src/user/user.service.ts"
+  stop_hook "$directory"
+  assert_match '^\{"decision":"block","reason":"Run the codemaster skill \(codemaster:codemaster\) for this branch: fix the findings now\. The tournament, coverage and the library digest run before git commit \(/codemaster:finish\)\.' "$OUTPUT"
+  reason=$(hook_reason "$OUTPUT")
+  assert_not_contains "$reason" "Tournament candidates"
+  assert_not_contains "$reason" "Libraries:"
+}
+
+test_with_the_commit_gate_off_the_stop_reason_names_finish_only() {
+  local directory
+  directory=$(prepared_repository '{"libraryDigest": false, "commitGate": false}')
+  printf '%s\n' "$SIX_PARAMETERS" >> "$directory/src/user/user.service.ts"
+  stop_hook "$directory"
+  assert_contains "$OUTPUT" 'for this branch: fix the findings now. Run /codemaster:finish for the tournament, coverage and the library digest.'
+}
+
+test_a_package_json_change_without_findings_is_silent() {
+  local directory
+  directory=$(prepared_repository)
+  printf '{\n  "name": "modular-fixture",\n  "version": "1.0.1"\n}\n' > "$directory/package.json"
+  stop_hook "$directory"
+  assert_equal 0 "$STATUS"
+  assert_equal "" "$OUTPUT"
+}
+
+test_the_stop_records_open_findings() {
+  local directory state
+  directory=$(prepared_repository)
+  printf '%s\n' "$SIX_PARAMETERS" >> "$directory/src/user/user.service.ts"
+  stop_hook "$directory"
+  state="$directory/.git/codemaster/open-findings.json"
+  assert_file "$state"
+  assert_contains "$(cat "$state")" '"configHash"'
+  assert_contains "$(cat "$state")" '"src/user/user.service.ts"'
+  assert_match '"errors": [1-9]' "$(cat "$state")"
+}
+
+test_an_active_stop_updates_open_findings_without_output() {
+  local directory state before after
+  directory=$(prepared_repository)
+  printf '%s\n%s\n' "$SIX_PARAMETERS" "$(printf '%s' "$SIX_PARAMETERS" | sed 's/sixParameters/otherSix/')" >> "$directory/src/user/user.service.ts"
+  stop_hook "$directory"
+  state="$directory/.git/codemaster/open-findings.json"
+  before=$(grep -o '"errors": [0-9]*' "$state" | grep -o '[0-9]*$')
+  grep -v 'otherSix' "$directory/src/user/user.service.ts" > "$TEST_TMP/service.ts"
+  cp "$TEST_TMP/service.ts" "$directory/src/user/user.service.ts"
+  stop_hook "$directory" true
+  assert_equal "" "$OUTPUT"
+  after=$(grep -o '"errors": [0-9]*' "$state" | grep -o '[0-9]*$')
+  assert_equal "$((before - 1))" "$after"
+  assert_contains "$(cat "$state")" "$(git -C "$directory" hash-object --no-filters src/user/user.service.ts)"
 }
