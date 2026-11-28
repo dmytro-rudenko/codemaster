@@ -12,9 +12,9 @@ codemaster: хук не губить невиправлені знахідки (
 Готово, коли спека погоджена, план виконано, тести зелені.
 
 ## Now
-1. Building: хвиля 0 закрита (приймальні тести, червоні: 34 FAIL — поведінки немає).
+1. Building: хвилі 0–1 закриті; Task 1 (стан, проводка) зелений, 27 приймальних тестів ще червоні.
 2. Нічого не блокує.
-3. Далі: хвиля 1, Task 1 (inline) — lib/state.sh, проводка; перевірка `bash tests/run.sh state` і `bash tests/run.sh manifest`.
+3. Далі: хвиля 2 — Tasks 2, 3, 4, 5 паралельно субагентами; перевірка `bash tests/run.sh`.
 
 ## Timeline
 
@@ -36,3 +36,6 @@ codemaster: хук не губить невиправлені знахідки (
 - 01:45 ✎ План погоджено: 8 задач у 4 хвилях; libraries — лише пакети, додані/змінені відносно бази
 - 01:45 ● f14340a docs(plan): commit gate, edit check and open findings
 - 01:52 ✎ Хвиля 0 (inline): приймальні тести, 2 раунди рев'ю; Ruling: Review Focus — пакет видалено з package.json (повністю видалений маніфест не дає remove), репозиторій без комітів лише не падає; втрата знахідок при зіпсованому стані прийнята — межа коміту їх ловить
+- 01:52 ● 642d4d4 test: acceptance tests for the commit gate, edit check and open findings
+- 01:52 ● b28813d chore(plan): wave 0 done
+- 01:56 ✎ Хвиля 1 (inline): lib/state.sh + проводка; mutator: 4 еквівалентні мутанти прибрано спрощенням (статус cm_open_findings_read не має значення), далі exit 0

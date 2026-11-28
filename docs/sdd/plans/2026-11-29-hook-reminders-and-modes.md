@@ -542,7 +542,7 @@ test_the_repository_itself_has_no_new_errors() {
 - Produces: вхідні точки `cm_hook_entry hook-pre-tool-use` → `cm_gate_pre_tool_use` і `cm_hook_entry hook-post-tool-use` → `cm_edit_post_tool_use`; CLI `finish` → `cm_finish_command "$@"`. Стаби в `lib/gate.sh`, `lib/edit.sh`, `lib/finish.sh` (порожні функції, що повертають 0; `cm_finish_command` друкує `finish: clean` і повертає 0) — їх замінять Tasks 2–6.
 - Produces: `CM_HOOK_INPUT_FLAT` — шлях до сплощеного JSON входу хука (`$CM_TMP/hook.flat`), доступний усім `cm_*_tool_use`.
 
-- [ ] **Step 1: unit-тест `tests/state.test.sh`:**
+- [x] **Step 1: unit-тест `tests/state.test.sh`:**
 
 ```bash
 # lib/state.sh: atomic writes and open findings.
@@ -579,8 +579,8 @@ test_open_findings_round_trip_and_stale_config() {
 }
 ```
 
-- [ ] **Step 2: запустити** — `bash tests/run.sh state`, expect `FAIL` обох тестів (`lib/state.sh` немає).
-- [ ] **Step 3: `lib/state.sh`:**
+- [x] **Step 2: запустити** — `bash tests/run.sh state`, expect `FAIL` обох тестів (`lib/state.sh` немає).
+- [x] **Step 3: `lib/state.sh`:**
 
 ```bash
 # Hook state in <git-path codemaster>: atomic writes, the config hash and open findings.
@@ -634,7 +634,7 @@ cm_open_findings_read() {
 
 ключі відсортовано (вставкою, як у `cm_record_checked`), шлях екранується `\\` і `\"`; запис через `cm_write_atomic`.
 
-- [ ] **Step 4: проводка.**
+- [x] **Step 4: проводка.**
   - `cli/codemaster.sh`: після `. "$CM_ROOT/lib/hook.sh"` додати `. "$CM_ROOT/lib/state.sh"`, `. "$CM_ROOT/lib/finish.sh"`, `. "$CM_ROOT/lib/gate.sh"`, `. "$CM_ROOT/lib/edit.sh"`; у `cm_usage` — `<check|conventions|tournament|libraries|finish|install|hook-stop|hook-session-start|hook-pre-tool-use|hook-post-tool-use|version>`; у першому `case` — `finish` поряд із `check`, а `hook-pre-tool-use | hook-post-tool-use` поряд із `hook-stop`; у другому `case` після `libraries)` — `finish) cm_finish_command "$@" ;;`.
   - `lib/hook.sh` `cm_hook_entry`: зберегти `CM_HOOK_INPUT_FLAT="$CM_TMP/hook.flat"`; замінити `if [ "$name" = "hook-session-start" ]; then … else cm_hook_stop; fi` на `case "$name" in hook-session-start) cm_session_start ;; hook-pre-tool-use) cm_gate_pre_tool_use ;; hook-post-tool-use) cm_edit_post_tool_use ;; *) cm_hook_stop ;; esac`.
   - Стаби: `lib/gate.sh` — `cm_gate_pre_tool_use() { return 0; }`; `lib/edit.sh` — `cm_edit_post_tool_use() { return 0; }`; `lib/finish.sh` — `cm_finish_command() { printf 'finish: clean\n'; return 0; }`. Кожен файл починається з рядка-коментаря, що він робить.
@@ -651,7 +651,7 @@ cm_open_findings_read() {
 ```
 
   - `lib/defaults.json`: після `"hook": true,` додати `"commitGate": true,` і `"editCheck": true,`.
-- [ ] **Step 5: запустити** — `bash tests/run.sh state` і `bash tests/run.sh manifest hooks_cover`, expect `ok` для `test_atomic_write_replaces_the_file`, `test_open_findings_round_trip_and_stale_config`, `test_hooks_cover_four_events`; `bash tests/run.sh hook` — усі старі тести `ok`.
+- [x] **Step 5: запустити** — `bash tests/run.sh state` і `bash tests/run.sh manifest hooks_cover`, expect `ok` для `test_atomic_write_replaces_the_file`, `test_open_findings_round_trip_and_stale_config`, `test_hooks_cover_four_events`; `bash tests/run.sh hook` — усі старі тести `ok`.
 
 ---
 
