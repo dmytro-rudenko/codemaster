@@ -2,7 +2,7 @@
 
 REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 PLUGIN_ROOT="$REPO_ROOT/plugins/codemaster"
-CODEMASTER="$PLUGIN_ROOT/bin/codemaster.sh"
+CODEMASTER="$PLUGIN_ROOT/cli/codemaster.sh"
 
 fail() {
   printf '    %s\n' "$*" >&2

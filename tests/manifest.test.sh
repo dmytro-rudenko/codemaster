@@ -21,14 +21,19 @@ test_plugin_manifest() {
   assert_equal "./plugins/codemaster" "$(repo_json_value .claude-plugin/marketplace.json plugins/0/source)"
 }
 
+test_no_bin_folder_for_claude_ai() {
+  # claude.ai refuses plugins with a top-level bin/: its executables are not shown on the approval surface.
+  assert_no_file "$PLUGIN_ROOT/bin"
+}
+
 test_hooks_run_the_bash_cli() {
   local stop session
   stop=$(json_value hooks/hooks.json hooks/Stop/0/hooks/0/command)
   session=$(json_value hooks/hooks.json hooks/SessionStart/0/hooks/0/command)
   assert_equal '"${CLAUDE_PLUGIN_ROOT}/hooks/stop.sh"' "$(printf '%s' "$stop" | sed 's/\\"/"/g')"
   assert_equal '"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.sh"' "$(printf '%s' "$session" | sed 's/\\"/"/g')"
-  assert_contains "$(cat "$PLUGIN_ROOT/hooks/stop.sh")" 'bin/codemaster.sh" hook-stop'
-  assert_contains "$(cat "$PLUGIN_ROOT/hooks/session-start.sh")" 'bin/codemaster.sh" hook-session-start'
+  assert_contains "$(cat "$PLUGIN_ROOT/hooks/stop.sh")" 'cli/codemaster.sh" hook-stop'
+  assert_contains "$(cat "$PLUGIN_ROOT/hooks/session-start.sh")" 'cli/codemaster.sh" hook-session-start'
   assert_not_contains "$stop$session" "node"
 }
 
