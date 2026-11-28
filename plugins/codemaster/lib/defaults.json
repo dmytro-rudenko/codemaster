@@ -1,5 +1,7 @@
 {
   "hook": true,
+  "commitGate": true,
+  "editCheck": true,
   "layout": "auto",
   "sourceRoot": "src",
   "languages": ["typescript", "javascript", "python", "go", "rust", "java", "kotlin", "csharp", "php", "ruby", "c", "cpp"],

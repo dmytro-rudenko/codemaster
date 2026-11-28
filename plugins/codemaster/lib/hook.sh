@@ -25,11 +25,13 @@ cm_hook_entry() {
   fi
   CM_PROJECT_ROOT=$(cd "$root" && pwd) || return 0
   cm_config_load "$CM_PROJECT_ROOT"
-  if [ "$name" = "hook-session-start" ]; then
-    cm_session_start
-  else
-    cm_hook_stop
-  fi
+  CM_HOOK_INPUT_FLAT="$CM_TMP/hook.flat"
+  case "$name" in
+    hook-session-start) cm_session_start ;;
+    hook-pre-tool-use) cm_gate_pre_tool_use ;;
+    hook-post-tool-use) cm_edit_post_tool_use ;;
+    *) cm_hook_stop ;;
+  esac
   return 0
 }
 

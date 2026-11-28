@@ -17,17 +17,21 @@ CM_VERSION="0.4.0"
 . "$CM_ROOT/lib/libraries.sh"
 . "$CM_ROOT/lib/tournament.sh"
 . "$CM_ROOT/lib/hook.sh"
+. "$CM_ROOT/lib/state.sh"
+. "$CM_ROOT/lib/finish.sh"
+. "$CM_ROOT/lib/gate.sh"
+. "$CM_ROOT/lib/edit.sh"
 
 cm_usage() {
-  cm_stderr "usage: codemaster <check|conventions|tournament|libraries|install|hook-stop|hook-session-start|version> [arguments]"
+  cm_stderr "usage: codemaster <check|conventions|tournament|libraries|finish|install|hook-stop|hook-session-start|hook-pre-tool-use|hook-post-tool-use|version> [arguments]"
 }
 
 cm_main() {
   local name="${1:-}" input=""
   [ $# -gt 0 ] && shift
   case "$name" in
-    check | conventions | tournament | libraries | install | version) ;;
-    hook-stop | hook-session-start)
+    check | conventions | tournament | libraries | finish | install | version) ;;
+    hook-stop | hook-session-start | hook-pre-tool-use | hook-post-tool-use)
       cm_hook_entry "$name" "$@"
       return 0
       ;;
@@ -57,6 +61,7 @@ cm_main() {
     conventions) cm_conventions_command "$@" ;;
     tournament) cm_tournament_command "$@" ;;
     libraries) cm_libraries_command "$@" ;;
+    finish) cm_finish_command "$@" ;;
   esac
 }
 
