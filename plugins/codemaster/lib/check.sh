@@ -232,7 +232,7 @@ cm_run_checks() {
 
 cm_report() {
   cm_awk -f "$CM_AWK_DIR/util.awk" -f "$CM_AWK_DIR/cfg.awk" -f "$CM_AWK_DIR/report.awk" \
-    -v format="$1" -v files="${CM_CHECKED_COUNT:-0}" "$CM_CONFIG" "$CM_TMP/findings"
+    -v format="$1" -v files="${CM_CHECKED_COUNT:-0}" -v fixes="${CM_REPORT_FIXES:-}" "$CM_CONFIG" "$CM_TMP/findings"
 }
 
 # Paths given on the command line to source files ("" for the project root).
@@ -261,11 +261,13 @@ cm_expand_paths() {
 }
 
 cm_check_command() {
-  local json=0 all=0 argument
+  local json=0 all=0 fix=0 argument
+  CM_REPORT_FIXES=""
   for argument in "$@"; do
     case "$argument" in
       --json) json=1 ;;
       --all) all=1 ;;
+      --fix) fix=1 ;;
     esac
   done
   if [ "$json" -eq 1 ]; then
@@ -305,6 +307,14 @@ cm_check_command() {
     return 0
   fi
   cm_ensure_ast_grep || return 1
+  if [ "$fix" -eq 1 ]; then
+    cm_fix_run "$CM_TMP/selected" "$CM_TMP/selected.styles"
+    if [ "$json" -eq 1 ]; then
+      CM_REPORT_FIXES="$CM_TMP/fixes"
+    else
+      cm_fix_print_text
+    fi
+  fi
   cm_run_checks "$CM_TMP/selected" "$CM_TMP/selected.styles"
   if [ "$json" -eq 1 ]; then
     cm_report json

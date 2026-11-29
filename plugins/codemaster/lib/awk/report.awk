@@ -1,6 +1,7 @@
 # Applies rule settings to findings and prints them. The first input file is the flat config;
 # then findings "file<TAB>line<TAB>severity<TAB>rule<TAB>message", already sorted.
 # -v format=text|json|hook -v files=<number of checked files>
+# -v fixes=<check --fix records file>: adds "fixes" to the JSON; empty leaves it out.
 # POSIX awk, with util.awk and cfg.awk.
 
 BEGIN {
@@ -35,9 +36,26 @@ FNR == NR {
   }
 }
 
+# The "fixes" JSON object from the TAB records of check --fix.
+function fixes_json(    record, parts, fixed, renamed, skipped) {
+  fixed = ""; renamed = ""; skipped = ""
+  while ((getline record < fixes) > 0) {
+    split(record, parts, "\t")
+    if (parts[1] == "fixed") {
+      fixed = fixed (fixed != "" ? "," : "") "{\"file\":" json_quote(parts[2]) ",\"line\":" (parts[3] + 0) "}"
+    } else if (parts[1] == "renamed") {
+      renamed = renamed (renamed != "" ? "," : "") "{\"from\":" json_quote(parts[2]) ",\"to\":" json_quote(parts[3]) ",\"imports\":" (parts[4] + 0) "}"
+    } else if (parts[1] == "skipped") {
+      skipped = skipped (skipped != "" ? "," : "") "{\"file\":" json_quote(parts[2]) ",\"reason\":" json_quote(parts[3]) "}"
+    }
+  }
+  close(fixes)
+  return ",\"fixes\":{\"fixed\":[" fixed "],\"renamed\":[" renamed "],\"skipped\":[" skipped "]}"
+}
+
 END {
   if (format == "json") {
-    printf "{\"findings\":[%s],\"summary\":{\"errors\":%d,\"warnings\":%d,\"files\":%d}}\n", items, errors, warnings, files
+    printf "{\"findings\":[%s]%s,\"summary\":{\"errors\":%d,\"warnings\":%d,\"files\":%d}}\n", items, (fixes != "" ? fixes_json() : ""), errors, warnings, files
   } else if (format == "text") {
     printf "codemaster: %d errors, %d warnings in %d files\n", errors, warnings, files
   } else {

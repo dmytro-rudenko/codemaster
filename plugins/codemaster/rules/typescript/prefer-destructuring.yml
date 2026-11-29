@@ -4,5 +4,13 @@ severity: warning
 message: use destructuring
 rule:
   any:
-    - pattern: const $NAME = $OBJECT.$NAME
-    - pattern: const $NAME = $OBJECT["$NAME"]
+    - pattern:
+        context: const $NAME = $OBJECT.$NAME
+        selector: variable_declarator
+    - pattern:
+        context: const $NAME = $OBJECT["$NAME"]
+        selector: variable_declarator
+  inside:
+    kind: lexical_declaration
+    regex: '^const\s'
+fix: '{ $NAME } = $OBJECT'
