@@ -1,7 +1,31 @@
 # Commit gate: recognises git commit in a Bash call and denies it while finish --status has open checks.
 
 cm_gate_pre_tool_use() {
+  local directory
+  [ "$(cm_flat_get tool_name < "$CM_HOOK_INPUT_FLAT")" = "Bash" ] || return 0
+  directory=$(cm_commit_directory "$CM_PROJECT_ROOT" "$(cm_flat_get tool_input/command < "$CM_HOOK_INPUT_FLAT")") || return 0
+  [ -d "$directory" ] || return 0
+  CM_PROJECT_ROOT=$(cd "$directory" && git rev-parse --show-toplevel 2>/dev/null) || return 0
+  [ -n "$CM_PROJECT_ROOT" ] || return 0
+  cm_config_load "$CM_PROJECT_ROOT" || return 0
+  CM_DIFF_BASE_DONE=
+  CM_LAYOUT=
+  [ "$CM_CFG_HOOK" = "true" ] && [ "$(cm_cfg commitGate)" = "true" ] || return 0
+  cm_gate_operation_in_progress && return 0
+  cm_finish_status > "$CM_TMP/gate.out" 2>/dev/null && return 0
+  [ $? -eq 2 ] && return 0
+  printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":%s}}\n' "$(cm_json_quote "$(printf 'codemaster: git commit is blocked. Run the codemaster:finish skill (/codemaster:finish).\n'; cm_single_line < "$CM_TMP/gate.out")")"
   return 0
+}
+
+# Returns 0 while a merge, rebase, cherry-pick or revert is in progress in CM_PROJECT_ROOT.
+cm_gate_operation_in_progress() {
+  local name path
+  for name in MERGE_HEAD rebase-merge rebase-apply CHERRY_PICK_HEAD REVERT_HEAD; do
+    path=$(cm_git rev-parse --git-path "$name") || continue
+    (cd "$CM_PROJECT_ROOT" && [ -e "$path" ]) && return 0
+  done
+  return 1
 }
 
 # The awk program behind cm_commit_directory: splits a Bash command into segments and words outside quotes.
