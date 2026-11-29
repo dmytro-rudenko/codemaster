@@ -7,7 +7,7 @@ BEGIN {
   if (stem == "") {
     exit
   }
-  old_is_style = old ~ /\.(scss|sass)$/
+  old_is_partial_style = old ~ /\.(scss|sass)$/
   old_is_css_module = path_basename(old) ~ /\.module\.(css|scss|sass|less)$/
   collect_targets()
 }
@@ -24,7 +24,7 @@ function collect_targets(    without_extension, extension, name, prefix) {
   if (old ~ /\.tsx$/) {
     targets[without_extension ".jsx"] = 1
   }
-  if (!old_is_style) {
+  if (!old_is_partial_style) {
     return
   }
   extension = substr(old, length(without_extension) + 1)
@@ -79,7 +79,7 @@ function occurrence_start(text, start,    before, after) {
   if (!is_name_character(before)) {
     return start
   }
-  if (old_is_style && before == "_" && !is_name_character(start > 2 ? substr(text, start - 2, 1) : "")) {
+  if (old_is_partial_style && before == "_" && !is_name_character(start > 2 ? substr(text, start - 2, 1) : "")) {
     return start - 1
   }
   return 0

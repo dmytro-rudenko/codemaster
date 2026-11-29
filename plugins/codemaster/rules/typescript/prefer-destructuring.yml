@@ -13,4 +13,8 @@ rule:
   inside:
     kind: lexical_declaration
     regex: '^const\s'
+constraints:
+  OBJECT:
+    not:
+      kind: super
 fix: '{ $NAME } = $OBJECT'

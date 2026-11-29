@@ -254,3 +254,225 @@ test_a_partial_reference_keeps_its_underscore() {
   assert_file "$directory/src/panel/_panel.scss"
   assert_contains "$(cat "$directory/src/panel/theme.scss")" "@import './_panel.scss';"
 }
+
+# The paths under a folder whose name starts with .codemaster., other than .codemaster.json, outside .git.
+leftover_temporaries() {
+  find "$1" -name .git -prune -o -name '.codemaster.*' ! -name .codemaster.json -print
+}
+
+test_a_failed_move_restores_the_referrers() {
+  local directory before
+  directory=$(fix_project)
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  put "$directory/src/user/user.service.ts" "import { USER_LIMIT } from './user.consts';\nexport function readLimit(): number { return USER_LIMIT; }\n"
+  commit_all "$directory"
+  before=$(od -c "$directory/src/user/user.service.ts")
+  : > "$directory/.git/index.lock"
+  run_in "$directory" check --fix --all
+  assert_match '^skipped src/user/user\.consts\.ts: could not move: .+' "$OUTPUT"
+  assert_no_match '^renamed ' "$OUTPUT"
+  assert_equal "$before" "$(od -c "$directory/src/user/user.service.ts")"
+  assert_file "$directory/src/user/user.consts.ts"
+  assert_equal "" "$(leftover_temporaries "$directory")"
+}
+
+test_super_is_not_destructured() {
+  local directory content
+  directory=$(fix_project '{"layout": "off"}')
+  content='class Reader extends Base {\n  read(): string {\n    const name = super.name;\n    return name;\n  }\n}\n'
+  put "$directory/src/read.ts" "$content"
+  run_in "$directory" check --fix src/read.ts
+  assert_equal "$(printf '%b' "$content")" "$(cat "$directory/src/read.ts")"
+  assert_match '^fix: 0 fixed, 0 renamed, 0 skipped$' "$OUTPUT"
+}
+
+# subfolder_project: a git work tree whose codemaster project is pkg/, holding src/user/user.consts.ts.
+subfolder_project() {
+  local directory
+  directory=$(mktemp -d "$TEST_TMP/subfolder.XXXXXX")
+  mkdir -p "$directory/pkg"
+  printf '%s' '{"layout": "modular"}' > "$directory/pkg/.codemaster.json"
+  init_repository "$directory"
+  put "$directory/pkg/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  printf '%s\n' "$directory"
+}
+
+test_referrers_outside_a_subfolder_project_are_rewritten() {
+  local directory
+  directory=$(subfolder_project)
+  put "$directory/other/x.ts" "import { USER_LIMIT } from '../pkg/src/user/user.consts';\nexport const LIMIT = USER_LIMIT;\n"
+  commit_all "$directory"
+  run_in "$directory/pkg" check --fix --all
+  assert_match '^renamed src/user/user\.consts\.ts -> src/user/consts\.ts \(1 imports rewritten\)$' "$OUTPUT"
+  assert_contains "$(cat "$directory/other/x.ts")" "from '../pkg/src/user/consts';"
+  assert_file "$directory/pkg/src/user/consts.ts"
+}
+
+test_a_reference_outside_a_subfolder_project_is_reported_from_the_top_level() {
+  local directory
+  directory=$(subfolder_project)
+  put "$directory/other/notes.md" "See user.consts for the limits.\n"
+  commit_all "$directory"
+  run_in "$directory/pkg" check --fix --all
+  assert_match '^skipped src/user/user\.consts\.ts: referenced in other/notes\.md:1$' "$OUTPUT"
+  assert_file "$directory/pkg/src/user/user.consts.ts"
+}
+
+test_a_symbolic_link_referrer_blocks_the_rename() {
+  local directory
+  directory=$(fix_project)
+  mkdir -p "$TEST_TMP/outside"
+  printf '%s\n' "import { USER_LIMIT } from './user.consts';" > "$TEST_TMP/outside/real.ts"
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  ln -s "$TEST_TMP/outside/real.ts" "$directory/src/user/link.ts"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_match '^skipped src/user/user\.consts\.ts: referenced through a symbolic link src/user/link\.ts$' "$OUTPUT"
+  [ -L "$directory/src/user/link.ts" ] || fail "src/user/link.ts is no longer a symbolic link"
+  assert_file "$directory/src/user/user.consts.ts"
+  assert_equal "import { USER_LIMIT } from './user.consts';" "$(cat "$TEST_TMP/outside/real.ts")"
+}
+
+# unwritable_ast_grep <path>: an ast-grep that scans as the real one but whose -U pass writes nothing to locked.ts and fails.
+unwritable_ast_grep() {
+  local real
+  real=$(bash -c '. "$1/lib/common.sh"; . "$1/lib/astgrep.sh"; cm_ensure_ast_grep 2> /dev/null; printf "%s" "$CM_AST_GREP"' _ "$PLUGIN_ROOT")
+  [ -x "$real" ] || fail "no ast-grep to wrap"
+  {
+    printf '#!/usr/bin/env bash\n'
+    printf 'real=%q\n' "$real"
+    printf '%s\n' 'case " $* " in *" -U "*) ;; *) exec "$real" "$@" ;; esac' \
+      'kept=()' \
+      'for argument in "$@"; do case "$argument" in *locked.ts) ;; *) kept+=("$argument") ;; esac; done' \
+      '"$real" "${kept[@]}" > /dev/null 2>&1' \
+      'printf "locked.ts: cannot write\n" >&2' \
+      'exit 1'
+  } > "$1"
+  chmod +x "$1"
+}
+
+test_a_file_the_update_pass_cannot_write_is_not_fixed() {
+  local directory
+  directory=$(fix_project '{"layout": "off"}')
+  unwritable_ast_grep "$TEST_TMP/ast-grep"
+  export CODEMASTER_AST_GREP="$TEST_TMP/ast-grep"
+  put "$directory/src/good.ts" 'const name = user.name;\n'
+  put "$directory/src/locked.ts" 'const name = user.name;\n'
+  run_in "$directory" check --fix src/good.ts src/locked.ts
+  assert_equal 'const { name } = user;' "$(cat "$directory/src/good.ts")"
+  assert_equal 'const name = user.name;' "$(cat "$directory/src/locked.ts")"
+  assert_match '^fixed prefer-destructuring src/good\.ts:1$' "$OUTPUT"
+  assert_no_match '^fixed prefer-destructuring src/locked\.ts' "$OUTPUT"
+  assert_match '^fix: 1 fixed, 0 renamed, 0 skipped$' "$OUTPUT"
+}
+
+test_referrers_with_quotes_or_backslashes_in_their_names_are_rewritten() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  printf '%s\n' "import { USER_LIMIT } from './user.consts';" > "$directory/src/user/we\"ird.ts"
+  printf '%s\n' "import { USER_LIMIT } from './user.consts';" > "$directory/src/user/back\\slash.ts"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_match '^renamed src/user/user\.consts\.ts -> src/user/consts\.ts \(2 imports rewritten\)$' "$OUTPUT"
+  assert_contains "$(cat "$directory/src/user/we\"ird.ts")" "from './consts';"
+  assert_contains "$(cat "$directory/src/user/back\\slash.ts")" "from './consts';"
+}
+
+test_a_referrer_without_a_final_newline_keeps_it_that_way() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  put "$directory/src/user/user.service.ts" "export function readLimit(): number { return USER_LIMIT; }\nimport { USER_LIMIT } from './user.consts';"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_contains "$(cat "$directory/src/user/user.service.ts")" "from './consts';"
+  assert_equal ';' "$(tail -c 1 "$directory/src/user/user.service.ts")"
+}
+
+test_file_name_suffix_turned_off_renames_nothing() {
+  local directory
+  directory=$(fix_project '{"layout": "modular", "rules": {"file-name-suffix": "off"}}')
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  put "$directory/src/user/user.service.ts" "import { USER_LIMIT } from './user.consts';\nexport function readLimit(): number { return USER_LIMIT; }\n"
+  put "$directory/src/admin/admin.consts.ts" 'export const ADMIN_LIMIT = 1;\n'
+  put "$directory/README.md" "See admin.consts.\n"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_match '^fix: 0 fixed, 0 renamed, 0 skipped$' "$OUTPUT"
+  assert_file "$directory/src/user/user.consts.ts"
+  assert_file "$directory/src/admin/admin.consts.ts"
+}
+
+test_an_untracked_candidate_is_moved_without_git() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/user/user.service.ts" "import { USER_LIMIT } from './user.consts';\nexport function readLimit(): number { return USER_LIMIT; }\n"
+  commit_all "$directory"
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  run_in "$directory" check --fix src/user/user.consts.ts
+  assert_match '^renamed src/user/user\.consts\.ts -> src/user/consts\.ts \(1 imports rewritten\)$' "$OUTPUT"
+  assert_file "$directory/src/user/consts.ts"
+  assert_no_file "$directory/src/user/user.consts.ts"
+  assert_match '^\?\? src/user/consts\.ts$' "$(git -C "$directory" status --porcelain)"
+  assert_no_match '^R' "$(git -C "$directory" status --porcelain)"
+}
+
+test_two_references_on_one_line_are_both_rewritten() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  put "$directory/src/user/index.ts" "import a from './user.consts'; export * from './user.consts';\n"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_match '^renamed src/user/user\.consts\.ts -> src/user/consts\.ts \(2 imports rewritten\)$' "$OUTPUT"
+  assert_equal "import a from './consts'; export * from './consts';" "$(cat "$directory/src/user/index.ts")"
+}
+
+test_a_crlf_referrer_keeps_its_line_endings() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  put "$directory/src/user/user.service.ts" "import { USER_LIMIT } from './user.consts';\r\nexport const LIMIT = USER_LIMIT;\r\n"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_equal "$(printf "import { USER_LIMIT } from './consts';\r\nexport const LIMIT = USER_LIMIT;\r\n" | od -c)" "$(od -c "$directory/src/user/user.service.ts")"
+}
+
+test_names_with_brackets_and_parentheses_are_renamed() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/user/[id].consts.ts" 'export const USER_LIMIT = 1;\n'
+  put "$directory/src/user/user.service.ts" "import { USER_LIMIT } from './[id].consts';\nexport function readLimit(): number { return USER_LIMIT; }\n"
+  put "$directory/src/admin/(group).consts.ts" 'export const ADMIN_LIMIT = 1;\n'
+  put "$directory/src/admin/admin.service.ts" "import { ADMIN_LIMIT } from './(group).consts';\nexport function readAdmin(): number { return ADMIN_LIMIT; }\n"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_contains "$OUTPUT" 'renamed src/user/[id].consts.ts -> src/user/consts.ts (1 imports rewritten)'
+  assert_contains "$OUTPUT" 'renamed src/admin/(group).consts.ts -> src/admin/consts.ts (1 imports rewritten)'
+  assert_no_file "$directory/src/user/[id].consts.ts"
+  assert_no_file "$directory/src/admin/(group).consts.ts"
+  assert_contains "$(cat "$directory/src/user/user.service.ts")" "from './consts';"
+  assert_contains "$(cat "$directory/src/admin/admin.service.ts")" "from './consts';"
+}
+
+test_json_carries_the_skipped_file_and_reason() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/user/user.consts.ts" 'export const USER_LIMIT = 1;\n'
+  put "$directory/src/app.ts" "import { USER_LIMIT } from '@/user/user.consts';\nexport function readLimit(): number { return USER_LIMIT; }\n"
+  commit_all "$directory"
+  run_in "$directory" check --fix --json --all
+  assert_contains "$OUTPUT" '"skipped":[{"file":"src/user/user.consts.ts","reason":"referenced in src/app.ts:1"}]'
+}
+
+test_a_css_module_import_outranks_an_unproved_mention() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/card/card.module.scss" '.card { color: red; }\n'
+  put "$directory/src/card/card.tsx" "import styles from './card.module.scss';\nexport function Card() { return styles.card; }\n"
+  put "$directory/README.md" "Styles live in card.module.scss.\n"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_match '^skipped src/card/card\.module\.scss: imported as a CSS module in src/card/card\.tsx:1$' "$OUTPUT"
+}

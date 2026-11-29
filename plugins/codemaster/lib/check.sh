@@ -161,16 +161,19 @@ cm_scan_rules() {
     for rule in "$directory"/*.yml; do
       [ -f "$rule" ] || continue
       copy="$CM_TMP/rule-$language.yml"
-      sed "s/^language: .*/language: $language/" "$rule" > "$copy"
+      cm_rule_for_language "$rule" "$language" > "$copy"
       cm_scan_rule "$copy"
     done
   done
 }
 
-cm_scan_rule() {
-  local rule="$1" status output
-  (cd "$CM_PROJECT_ROOT" && tr '\n' '\0' < "$CM_TMP/scan.files" | xargs -0 "$CM_AST_GREP" scan --rule "$rule" --format github -- 2> "$CM_TMP/scan.err") > "$CM_TMP/scan.out"
-  status=$?
+# cm_rule_for_language <rule> <language>: prints the rule with its language: line set to language.
+cm_rule_for_language() {
+  sed "s/^language: .*/language: $2/" "$1"
+}
+
+# Reads ast-grep --format github output; prints file<TAB>line<TAB>severity<TAB>title<TAB>message per record.
+cm_github_records() {
   cm_awk '
     /^::(error|warning|notice|info|hint) / {
       level = substr($0, 3, index($0, " ") - 3)
@@ -186,7 +189,14 @@ cm_scan_rule() {
         else if (parts[position] ~ /^title=/) title = substr(parts[position], 7)
       }
       printf "%s\t%d\t%s\t%s\t%s\n", file, line, (level == "error" ? "error" : "warning"), title, message
-    }' "$CM_TMP/scan.out"
+    }'
+}
+
+cm_scan_rule() {
+  local rule="$1" status output
+  (cd "$CM_PROJECT_ROOT" && tr '\n' '\0' < "$CM_TMP/scan.files" | xargs -0 "$CM_AST_GREP" scan --rule "$rule" --format github -- 2> "$CM_TMP/scan.err") > "$CM_TMP/scan.out"
+  status=$?
+  cm_github_records < "$CM_TMP/scan.out"
   if [ "$status" -gt 1 ] || { [ "$status" -ne 0 ] && ! grep -q '^::' "$CM_TMP/scan.out"; }; then
     printf '(ast-grep)\t1\twarning\tast-grep\tast-grep failed: %s\n' "$(cm_first_line < "$CM_TMP/scan.err")"
   fi
