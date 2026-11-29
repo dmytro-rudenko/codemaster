@@ -1,6 +1,6 @@
 ---
 name: codemaster
-version: 0.4.0
+version: 0.4.1
 description: Use while writing or changing code in this project and whenever the codemaster Stop hook asks for it. Applies the code-organisation rules (layout, names, parameters, nesting, destructuring, KISS) after the project's own conventions, runs the codemaster checks, the function tournament, coverage and the library digest, and fixes what they find.
 ---
 
@@ -48,7 +48,7 @@ The hook blocks with a report that starts with `Run the codemaster skill (codema
    - Project rules outrank codemaster. When a `check` finding contradicts a project rule, do not fix it. Write `rules.<id>` into `.codemaster.json` (`"off"` or a new value, for example `{"max": 8}`) with a `reason` that quotes the project rule, and name this in the final report.
    - When the profile printed at the top of the report disagrees with the project's rules, correct the fields in `.codemaster.json` by hand, or run `bash "${CLAUDE_PLUGIN_ROOT}/cli/codemaster.sh" conventions --refresh`. Fields you wrote yourself (no entry in `sources`) are never overwritten by the scanner.
    - When you create `.codemaster.local.json` for the first time, add it to the project's `.gitignore`.
-2. Fix every `error`. Fix a `warning` when the change is small; otherwise name it in the report.
+2. Run `check --fix` on the changed files first: it applies `prefer-destructuring` and the `file-name-suffix` renames that are safe, and lists what it skipped. Then fix every `error`. Fix a `warning` when the change is small; otherwise name it in the report.
 3. For each tournament candidate (`<file>:<line> <functionName> complexity=<c> lines=<l>`):
    1. Create `<scratchpad>/tournament/<functionName>/` and write `first.<ext>`, `readable.<ext>`, `optimized.<ext>` (the extension of the function's language), `cases.json` and `target.json` in it, as described in `references/tournament.md`.
    2. Run `bash "${CLAUDE_PLUGIN_ROOT}/cli/codemaster.sh" tournament <dir>`.
