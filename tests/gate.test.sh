@@ -199,3 +199,19 @@ test_a_tournament_candidate_alone_denies_the_commit() {
   assert_not_contains "$reason" "coverage not confirmed"
   assert_no_match '^errors ' "$reason"
 }
+
+test_the_gate_uses_the_commit_directory_below_the_top_level() {
+  local top project
+  top=$(mktemp -d "$TEST_TMP/top.XXXXXX")
+  mkdir -p "$top/app"
+  cp -R "$REPO_ROOT/tests/fixtures/modular/." "$top/app/"
+  printf '{"libraryDigest": false}' > "$top/app/.codemaster.json"
+  init_repository "$top"
+  project="$top/app"
+  add_clean_module "$project"
+  run_in "$project" finish --done
+  assert_equal 0 "$STATUS" "finish --done in app/"
+  gate_hook "$project" 'git commit -m x'
+  assert_equal 0 "$STATUS"
+  assert_equal "" "$OUTPUT"
+}

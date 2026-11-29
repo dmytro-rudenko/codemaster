@@ -74,3 +74,13 @@ test_outside_git_the_edit_hook_is_silent() {
   assert_equal 0 "$STATUS"
   assert_equal "" "$OUTPUT"
 }
+
+test_findings_of_other_files_are_left_out() {
+  local directory
+  directory=$(prepared_repository)
+  add_clean_module "$directory"
+  printf '{\n  "name": "modular-fixture",\n  "dependencies": {\n    "axios": "1.0.0"\n  }\n}\n' > "$directory/package.json"
+  edit_hook "$directory" "$directory/src/user/add.ts"
+  assert_equal 0 "$STATUS"
+  assert_equal "" "$OUTPUT"
+}

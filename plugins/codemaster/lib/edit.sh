@@ -12,9 +12,10 @@ cm_edit_post_tool_use() {
   [ -n "$path" ] || return 0
   printf '%s\n' "$path" | cm_select_sources > "$CM_TMP/edit.files"
   [ -s "$CM_TMP/edit.files" ] || return 0
-  cm_edit_locate_ast_grep || return 0
+  cm_find_ast_grep || CM_AST_GREP=$(cm_path_ast_grep) || return 0
   cm_run_checks "$CM_TMP/edit.files" ""
-  cm_report text | grep -E '^(error|warning) ' > "$CM_TMP/edit.lines"
+  cm_report text | cm_awk -v path="$path" '
+    ($1 == "error" || $1 == "warning") { rest = $0; sub(/^[^ ]+ [^ ]+ /, "", rest); if (index(rest, path ":") == 1) print }' > "$CM_TMP/edit.lines"
   [ -s "$CM_TMP/edit.lines" ] || return 0
   errors=$(grep -c '^error ' "$CM_TMP/edit.lines")
   warnings=$(grep -c '^warning ' "$CM_TMP/edit.lines")
@@ -40,18 +41,5 @@ cm_edit_project_path() {
     "$CM_PROJECT_ROOT"/*) printf '%s\n' "${path#"$CM_PROJECT_ROOT"/}" ;;
     "$physical"/*) printf '%s\n' "${path#"$physical"/}" ;;
   esac
-  return 0
-}
-
-# Sets CM_AST_GREP from what is already there; unlike cm_ensure_ast_grep it never downloads.
-cm_edit_locate_ast_grep() {
-  [ -n "${CM_AST_GREP:-}" ] && return 0
-  if [ -n "${CODEMASTER_AST_GREP:-}" ]; then
-    CM_AST_GREP="$CODEMASTER_AST_GREP"
-  elif [ -x "$(cm_installed_binary)" ]; then
-    CM_AST_GREP=$(cm_installed_binary)
-  else
-    CM_AST_GREP=$(cm_path_ast_grep) || return 1
-  fi
   return 0
 }

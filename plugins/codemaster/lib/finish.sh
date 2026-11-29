@@ -33,7 +33,7 @@ cm_finish_library_count() {
     [ -f "$CM_PROJECT_ROOT/$manifest" ] || continue
     cm_json_flat "$CM_PROJECT_ROOT/$manifest" 2>/dev/null | cm_finish_dependency_pairs | LC_ALL=C sort -u > "$CM_TMP/finish.now"
     : > "$CM_TMP/finish.before"
-    if [ -n "$base" ] && cm_git show "$base:$manifest" > "$CM_TMP/finish.base.json"; then
+    if [ -n "$base" ] && cm_git show "$base:./$manifest" > "$CM_TMP/finish.base.json"; then
       cm_json_flat "$CM_TMP/finish.base.json" 2>/dev/null | cm_finish_dependency_pairs | LC_ALL=C sort -u > "$CM_TMP/finish.before"
     fi
     LC_ALL=C comm -23 "$CM_TMP/finish.now" "$CM_TMP/finish.before" | cut -f 1 >> "$CM_TMP/finish.wanted"

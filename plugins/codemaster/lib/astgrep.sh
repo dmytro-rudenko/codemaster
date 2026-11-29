@@ -127,21 +127,22 @@ cm_path_ast_grep() {
   return 1
 }
 
-# Sets CM_AST_GREP. Installs on first use; after a failed install waits an hour before the next try.
-# Prints a one-line message on failure (and on install) to stderr.
-cm_ensure_ast_grep() {
-  local marker failed_at now message fallback
-  if [ -n "${CM_AST_GREP:-}" ]; then
-    return 0
-  fi
+# Sets CM_AST_GREP from CODEMASTER_AST_GREP or the installed binary, without a download; returns 1 when neither is there.
+cm_find_ast_grep() {
+  [ -n "${CM_AST_GREP:-}" ] && return 0
   if [ -n "${CODEMASTER_AST_GREP:-}" ]; then
     CM_AST_GREP="$CODEMASTER_AST_GREP"
     return 0
   fi
-  if [ -x "$(cm_installed_binary)" ]; then
-    CM_AST_GREP=$(cm_installed_binary)
-    return 0
-  fi
+  [ -x "$(cm_installed_binary)" ] || return 1
+  CM_AST_GREP=$(cm_installed_binary)
+}
+
+# Sets CM_AST_GREP. Installs on first use; after a failed install waits an hour before the next try.
+# Prints a one-line message on failure (and on install) to stderr.
+cm_ensure_ast_grep() {
+  local marker failed_at now message fallback
+  cm_find_ast_grep && return 0
   marker="$(cm_data_directory)/install-failed"
   now=$(date +%s)
   failed_at=$(cat "$marker" 2>/dev/null)

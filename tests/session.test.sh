@@ -50,3 +50,13 @@ test_a_truncated_state_file_is_quiet_and_the_next_stop_rewrites_it() {
   session_hook "$directory"
   assert_match '^codemaster: [0-9]+ open errors in 1 files on this branch; git commit is blocked until they are fixed\.$' "$OUTPUT"
 }
+
+test_session_start_without_the_gate_points_to_finish() {
+  local directory
+  directory=$(prepared_repository '{"libraryDigest": false, "commitGate": false}')
+  printf '%s\n' "$SIX_PARAMETERS" > "$directory/src/user/alpha.ts"
+  stop_hook "$directory"
+  session_hook "$directory"
+  assert_equal 0 "$STATUS"
+  assert_match '^codemaster: [0-9]+ open errors in 1 files on this branch; run /codemaster:finish before committing\.$' "$OUTPUT"
+}

@@ -25,3 +25,17 @@ test_not_commits() {
   done
   return 0
 }
+
+test_a_heredoc_body_is_not_a_commit() {
+  local output status
+  status=0
+  output=$(detect /repo 'cat > notes.md <<EOF
+git commit -m x
+EOF') || status=$?
+  assert_equal 1 "$status" "heredoc body"
+  assert_equal "" "$output"
+}
+
+test_a_subshell_cd_moves_the_commit() {
+  assert_equal "/repo/sub" "$(detect /repo '(cd sub && git commit -m x)')"
+}

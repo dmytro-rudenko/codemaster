@@ -166,15 +166,6 @@ cm_library_lines() {
     END { if (more > 0) printf "… and %d more\n", more }' "$CM_TMP/libraries.diff"
 }
 
-# For the Stop hook: sets CM_LIBRARIES_BLOCKING and prints the capped lines.
-cm_library_summary() {
-  cm_library_diff
-  if grep -q -E '^(add|stale|remove|more) ' "$CM_TMP/libraries.diff"; then
-    CM_LIBRARIES_BLOCKING=1
-  fi
-  cm_library_lines "$1"
-}
-
 cm_library_writable() {
   local path real_root real_directory
   for path in .claude .claude/skills "$CM_LIBRARIES_DIRECTORY" "$CM_LIBRARIES_DIRECTORY/$CM_LIBRARIES_INDEX"; do

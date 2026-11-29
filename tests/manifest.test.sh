@@ -82,3 +82,20 @@ test_the_repository_itself_has_no_new_errors() {
   assert_match '^codemaster: [0-9]+ errors, [0-9]+ warnings in [0-9]+ files$' "$output"
   assert_no_match '^error .* plugins/codemaster/lib/' "$output"
 }
+
+test_finish_points_to_the_references_of_the_codemaster_skill() {
+  local skill mention name
+  skill="$PLUGIN_ROOT/skills/finish/SKILL.md"
+  for mention in $(grep -o '[^`( ]*references/[A-Za-z0-9_-]*\.md' "$skill"); do
+    name=${mention##*references/}
+    case "$mention" in
+      "skills/codemaster/references/$name" | '${CLAUDE_PLUGIN_ROOT}/skills/codemaster/references/'"$name") ;;
+      *) fail "finish SKILL.md mentions [$mention], not skills/codemaster/references/$name" ;;
+    esac
+    assert_file "$PLUGIN_ROOT/skills/codemaster/references/$name"
+  done
+}
+
+test_the_audit_skill_confirms_with_finish_done() {
+  assert_contains "$(cat "$PLUGIN_ROOT/skills/codemaster-audit/SKILL.md")" "finish --done"
+}
