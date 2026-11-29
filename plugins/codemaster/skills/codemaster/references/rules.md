@@ -111,6 +111,8 @@ The file is optional and lives in the project root. Unknown fields are ignored. 
 | Field | Type | Default |
 |---|---|---|
 | `hook` | boolean | `true` |
+| `commitGate` | boolean | `true` |
+| `editCheck` | boolean | `true` |
 | `layout` | `"auto"`, `"modular"`, `"layered"` or `"off"` | `"auto"` |
 | `sourceRoot` | string, or string[] with one root per package of a monorepo | `"src"` |
 | `exclude` | string[] (glob) of files `check`, the hook and `conventions` skip | `[]` |

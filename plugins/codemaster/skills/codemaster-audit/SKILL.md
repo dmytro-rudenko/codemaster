@@ -1,6 +1,6 @@
 ---
 name: codemaster-audit
-version: 0.4.0
+version: 0.5.0
 description: Use when the user asks to audit or clean up existing code with codemaster. Runs check --all, fixes errors one entity per batch with a commit each, and stops when the user says so.
 disable-model-invocation: true
 ---
@@ -18,5 +18,5 @@ Follow the `codemaster` skill (`codemaster:codemaster`) for the priority order (
    1. fix the `error` findings, in the same way as steps 1 and 2 of the `codemaster` skill (fix `warning` findings only when the change is small);
    2. run the project's tests and keep them green;
    3. make one commit: `refactor(<entity>): codemaster audit`.
-3. Do not run the function tournament: the functions did not change. Run coverage only for the modules of the current batch, with the command order of step 5 of the `codemaster` skill.
+3. Do not run the function tournament: the functions did not change. Run coverage only for the modules of the current batch, with the command order of step 5 of the `finish` skill.
 4. After each batch tell the user in a few lines what changed and propose the next batch. Stop when the user says stop or when no findings are left.
