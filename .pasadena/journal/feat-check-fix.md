@@ -12,9 +12,9 @@ codemaster: `check --fix` детерміновано виправляє `prefer-
 Готово, коли спека погоджена, план виконано, тести зелені.
 
 ## Now
-1. Building: план погоджено (5 задач, 3 хвилі), стартує хвиля 0.
+1. Building: хвиля 0 закрита (18 тестів fix червоні, 3 manifest).
 2. Нічого не блокує.
-3. Далі: Task 0 inline — tests/fix.test.sh і manifest; `bash tests/run.sh fix` має бути червоним.
+3. Далі: хвиля 1 — Task 1 і Task 2 паралельно; `bash tests/run.sh fix`, `bash tests/run.sh references`.
 
 ## Timeline
 
@@ -31,3 +31,5 @@ codemaster: `check --fix` детерміновано виправляє `prefer-
 - 05:17 ⏸ pause · exit · HEAD=3b24e3c · dirty: docs/sdd/plans/2026-11-29-check-fix.md
   ↳ 1. Shaping (sheldon): журнал створено, питання до користувача. 2. — 3. Далі: питання про те, де запускається --fix.
 - 05:18 ✎ План погоджено: 5 задач у 3 хвилях
+- 05:18 ● 68d44fc docs(plan): check --fix
+- 05:22 ✎ Хвиля 0: тести check --fix; рев'ю: 9 знахідок, виправлено 1,2,3,5,6; 4 (self-check не читає bash) і 9 прийнято. Ruling: межа слова для входжень додана в спеку 3.3; другий раунд рев'ю пропущено — зміни лише посилили тести
