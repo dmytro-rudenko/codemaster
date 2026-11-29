@@ -152,7 +152,7 @@ function resolve_layered(relative, count,    role, entity) {
   }
   entity = entity_of(relative[2])
   if (role == "module") {
-    set_role("single-file-module", entity, 0)
+    set_role(declaration_folder("consts") declaration_folder("interfaces") == "" ? "single-file-module" : "module", entity, 0)
     return
   }
   if ((role == "consts" || role == "interfaces") && global_name(entity)) {

@@ -78,8 +78,25 @@ cm_detect_layout() {
   printf '%s\n' "$CM_LAYOUT"
 }
 
+# Exports CM_DECLARATION_FOLDERS: "consts=<folder> interfaces=<folder>" for the declaration role folders that exist in the source roots.
+cm_declaration_folders() {
+  [ -n "${CM_DECLARATION_FOLDERS_DONE:-}" ] && return 0
+  CM_DECLARATION_FOLDERS=$(
+    cm_source_roots | while IFS= read -r root; do
+      directory="$CM_PROJECT_ROOT"
+      [ -n "$root" ] && directory="$CM_PROJECT_ROOT/$root"
+      for folder in "$directory"/*/; do
+        [ -d "$folder" ] && basename "$folder"
+      done
+    done | cm_files_awk -v mode=declarations "$CM_CONFIG" -
+  )
+  export CM_DECLARATION_FOLDERS
+  CM_DECLARATION_FOLDERS_DONE=1
+}
+
 # Paths on stdin to "path<TAB>role<TAB>entity<TAB>global<TAB>language" lines.
 cm_roles() {
+  cm_declaration_folders
   cm_files_awk -v mode=roles -v layout="$(cm_detect_layout)" "$CM_CONFIG" -
 }
 

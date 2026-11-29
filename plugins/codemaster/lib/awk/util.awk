@@ -211,3 +211,14 @@ function repeat_text(text, count,    out) {
   }
   return out
 }
+
+# The folder of a declaration role ("consts", "interfaces") that exists in the source roots, from CM_DECLARATION_FOLDERS; "" when none.
+function declaration_folder(role,    items, count, position) {
+  count = split(ENVIRON["CM_DECLARATION_FOLDERS"], items, " ")
+  for (position = 1; position <= count; position++) {
+    if (index(items[position], role "=") == 1) {
+      return substr(items[position], length(role) + 2)
+    }
+  }
+  return ""
+}

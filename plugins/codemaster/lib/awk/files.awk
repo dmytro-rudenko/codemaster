@@ -2,6 +2,7 @@
 # -v mode=filter: input paths; prints the source files of enabled languages outside ignored folders and "exclude"
 #   (with -v want=styles, the style files instead).
 # -v mode=roles -v layout=<layout>: input paths; prints "path<TAB>role<TAB>entity<TAB>global<TAB>language".
+# -v mode=declarations: input folder names of the source roots; prints "consts=<folder> interfaces=<folder>" for those found.
 # -v mode=layout: input "folder<TAB>entry" lines of the folders in the source roots; prints the detected layout.
 # POSIX awk, together with util.awk, cfg.awk, lang.awk and roles.awk.
 
@@ -45,6 +46,14 @@ mode == "roles" {
   next
 }
 
+mode == "declarations" {
+  role = alias_role($0)
+  if ((role == "consts" || role == "interfaces") && !(role in found_declaration)) {
+    found_declaration[role] = $0
+  }
+  next
+}
+
 mode == "layout" {
   split($0, parts, "\t")
   folder = parts[1]
@@ -74,6 +83,12 @@ function excluded(path,    position) {
 }
 
 END {
+  if (mode == "declarations") {
+    text = ""
+    if ("consts" in found_declaration) text = "consts=" found_declaration["consts"]
+    if ("interfaces" in found_declaration) text = text (text == "" ? "" : " ") "interfaces=" found_declaration["interfaces"]
+    print text
+  }
   if (mode == "layout") {
     print (role_count >= 2 ? "layered" : (holds_role_file ? "modular" : "off"))
   }

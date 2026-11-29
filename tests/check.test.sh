@@ -49,7 +49,29 @@ test_layered_fixture() {
   assert_contains "$found" "helpers-mixed-kind src/helpers/fetch-user.ts:1"
   assert_contains "$found" "simple-package package.json:3"
   assert_match '^warning test-mirror src/utils/format\.ts:1 ' "$OUTPUT"
-  assert_not_contains "$OUTPUT" "src/modules/user.ts"
+  assert_match '^error layout-forbidden-declaration src/modules/user\.ts:1 interface UserThing belongs in interfaces$' "$OUTPUT"
+}
+
+test_a_layered_file_in_a_module_folder_names_the_existing_folder() {
+  local directory
+  directory=$(mktemp -d "$TEST_TMP/layered.XXXXXX")
+  mkdir -p "$directory/src/services" "$directory/src/types" "$directory/src/constants"
+  printf 'export type UserKind = "a";\n' > "$directory/src/types/user.ts"
+  printf 'export const USER_LIMIT = 1;\n' > "$directory/src/constants/user.ts"
+  printf 'export interface Profile { name: string }\nexport const LIMIT = 5;\n' > "$directory/src/services/user.ts"
+  run_in "$directory" check src
+  assert_match '^error layout-forbidden-declaration src/services/user\.ts:1 interface Profile belongs in types$' "$OUTPUT"
+  assert_match '^error layout-forbidden-declaration src/services/user\.ts:2 constant LIMIT belongs in constants$' "$OUTPUT"
+}
+
+test_a_layered_file_in_a_module_folder_without_declaration_folders_keeps_its_declarations() {
+  local directory
+  directory=$(mktemp -d "$TEST_TMP/layered.XXXXXX")
+  mkdir -p "$directory/src/services" "$directory/src/helpers"
+  printf 'export function formatName(name: string): string { return name; }\n' > "$directory/src/helpers/format.ts"
+  printf 'export interface Profile { name: string }\n' > "$directory/src/services/user.ts"
+  run_in "$directory" check src
+  assert_not_contains "$OUTPUT" "layout-forbidden-declaration"
 }
 
 test_a_project_without_a_layout_gets_only_function_rules() {

@@ -76,3 +76,14 @@ test_layout_detection() {
   assert_equal "off" "$(layout_of "$(copy_fixture off)")"
   assert_equal "layered" "$(layout_of "$(copy_fixture polyglot)")"
 }
+
+test_layered_module_folder_files_are_modules_when_declaration_folders_exist() {
+  local root
+  root=$(mktemp -d "$TEST_TMP/root.XXXXXX")
+  mkdir -p "$root/src/modules" "$root/src/consts"
+  assert_equal "module user 0" "$(role_of "$root" layered src/modules/user.ts)"
+  assert_equal "single-file-module report 0" "$(role_of "$root" layered src/report.ts)"
+  rm -r "$root/src/consts"
+  mkdir -p "$root/src/helpers"
+  assert_equal "single-file-module user 0" "$(role_of "$root" layered src/modules/user.ts)"
+}
