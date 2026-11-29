@@ -1,12 +1,19 @@
 # Stop and SessionStart hooks. They never fail a session: problems are one stderr line and exit code 0.
 
-CM_HOOK_HEADER="Run the codemaster skill (codemaster:codemaster) for this branch."
 CM_HOOK_FINDINGS_LIMIT=30
-CM_HOOK_CANDIDATES_LIMIT=30
-CM_HOOK_LIBRARIES_LIMIT=10
 CM_HOOK_FILES_LIMIT=200
 CM_HOOK_STATE_FILE="checked-files.json"
 CM_HOOK_DEFERRED_FILE="deferred-files.json"
+CM_HOOK_OPEN_FILE="open-findings.json"
+
+cm_hook_header() {
+  local start="Run the codemaster skill (codemaster:codemaster) for this branch: fix the findings now."
+  if [ "$(cm_cfg commitGate)" = "true" ]; then
+    printf '%s The tournament, coverage and the library digest run before git commit (/codemaster:finish).\n' "$start"
+  else
+    printf '%s Run /codemaster:finish for the tournament, coverage and the library digest.\n' "$start"
+  fi
+}
 
 cm_hook_entry() {
   local name="$1" root=""
@@ -25,11 +32,13 @@ cm_hook_entry() {
   fi
   CM_PROJECT_ROOT=$(cd "$root" && pwd) || return 0
   cm_config_load "$CM_PROJECT_ROOT"
-  if [ "$name" = "hook-session-start" ]; then
-    cm_session_start
-  else
-    cm_hook_stop
-  fi
+  CM_HOOK_INPUT_FLAT="$CM_TMP/hook.flat"
+  case "$name" in
+    hook-session-start) cm_session_start ;;
+    hook-pre-tool-use) cm_gate_pre_tool_use ;;
+    hook-post-tool-use) cm_edit_post_tool_use ;;
+    *) cm_hook_stop ;;
+  esac
   return 0
 }
 
@@ -47,6 +56,26 @@ cm_session_start() {
   printf '%s\n' "$line"
   printf 'Before a task, check whether the framework or an installed library already does it%s\n' "${indexed:-.}"
   printf 'Follow the codemaster skill rules while coding.\n'
+  cm_session_open_findings
+}
+
+# One line on the open errors of files unchanged since the last stop; nothing is checked again.
+cm_session_open_findings() {
+  local state path hash errors total=0 files=0 next
+  cm_is_repository || return 0
+  state=$(cm_state_directory) || return 0
+  cm_open_findings_read "$state/$CM_HOOK_OPEN_FILE" > "$CM_TMP/session.open"
+  while IFS="$(printf '\t')" read -r path hash errors; do
+    [ -n "$path" ] || continue
+    [ "$errors" -gt 0 ] || continue
+    [ "$(cm_hash_file "$CM_PROJECT_ROOT/$path")" = "$hash" ] || continue
+    total=$((total + errors))
+    files=$((files + 1))
+  done < "$CM_TMP/session.open"
+  [ "$total" -gt 0 ] || return 0
+  next="git commit is blocked until they are fixed."
+  [ "$(cm_cfg commitGate)" = "true" ] || next="run /codemaster:finish before committing."
+  printf 'codemaster: %d open errors in %d files on this branch; %s\n' "$total" "$files" "$next"
 }
 
 # One line per input line, without control or bidirectional characters, at most 300 bytes.
@@ -136,7 +165,7 @@ cm_record_checked() {
         printf "%s\n  \"%s\": \"%s\"", (position > 1 ? "," : ""), key, next_state[keys[position]]
       }
       print (count > 0 ? "\n}" : "}")
-    }' "$CM_TMP/hook.recorded" "$checked" > "$CM_TMP/state.json" && cat "$CM_TMP/state.json" > "$CM_HOOK_STATE"
+    }' "$CM_TMP/hook.recorded" "$checked" > "$CM_TMP/state.json" && cm_write_atomic "$CM_HOOK_STATE" < "$CM_TMP/state.json"
 }
 
 cm_hook_stop() {
@@ -165,6 +194,10 @@ cm_hook_stop() {
   if [ "$active" = "true" ]; then
     cm_read_deferred "$state/$CM_HOOK_DEFERRED_FILE" > "$CM_TMP/hook.deferred"
     { grep -v -F -x -f "$CM_TMP/hook.deferred" "$CM_TMP/hook.pending"; cat "$CM_TMP/hook.pending.styles"; } > "$CM_TMP/hook.checked"
+    if cm_ensure_ast_grep 2>/dev/null; then
+      cm_run_checks "$CM_TMP/hook.checked" "$CM_TMP/hook.pending.styles"
+      cm_open_findings_write "$state/$CM_HOOK_OPEN_FILE" "$CM_TMP/hook.checked" "$CM_TMP/findings"
+    fi
     cm_record_checked "$CM_TMP/hook.checked"
     return 0
   fi
@@ -188,32 +221,23 @@ cm_hook_stop() {
     profile=$(cm_format_profile "$CM_CONFIG" "$CM_TMP/first.sources" "$(cm_detect_layout)")
   fi
   cm_run_checks "$CM_TMP/hook.files" "$CM_TMP/hook.pending.styles"
+  cm_open_findings_write "$state/$CM_HOOK_OPEN_FILE" "$CM_TMP/hook.files" "$CM_TMP/findings"
   cm_report hook > "$CM_TMP/hook.report"
   grep -v '^@@summary' "$CM_TMP/hook.report" > "$CM_TMP/hook.findings"
-  cm_find_candidates "$CM_TMP/hook.files" > "$CM_TMP/hook.candidates" 2>> "$CM_TMP/hook.warnings"
-  : > "$CM_TMP/hook.libraries"
-  CM_LIBRARIES_BLOCKING=0
-  if [ "$(cm_cfg libraryDigest)" = "true" ]; then
-    cm_library_summary "$CM_HOOK_LIBRARIES_LIMIT" > "$CM_TMP/hook.libraries"
-  fi
   cat "$CM_TMP/hook.files" "$CM_TMP/hook.pending.styles" > "$CM_TMP/hook.checked"
   cm_record_checked "$CM_TMP/hook.checked"
   tail -n +"$((CM_HOOK_FILES_LIMIT + 1))" "$CM_TMP/hook.pending" > "$CM_TMP/hook.later"
-  cm_write_path_list "$CM_TMP/hook.later" "$state/$CM_HOOK_DEFERRED_FILE"
-  if [ -z "$profile" ] && [ ! -s "$CM_TMP/hook.findings" ] && [ ! -s "$CM_TMP/hook.candidates" ] && [ "$CM_LIBRARIES_BLOCKING" -eq 0 ]; then
+  cm_write_path_list "$CM_TMP/hook.later" "$CM_TMP/deferred.json"
+  cm_write_atomic "$state/$CM_HOOK_DEFERRED_FILE" < "$CM_TMP/deferred.json"
+  if [ -z "$profile" ] && [ ! -s "$CM_TMP/hook.findings" ]; then
     return 0
   fi
   reason=$(
-    printf '%s\n' "$CM_HOOK_HEADER"
+    cm_hook_header
     cm_single_line < "$CM_TMP/hook.warnings"
     [ -n "$profile" ] && printf '%s\n' "$profile" | cm_single_line
     cm_awk -F '\t' '/^@@summary/ { printf "Findings (%d errors, %d warnings):\n", $2, $3 }' "$CM_TMP/hook.report" > "$CM_TMP/hook.title"
     cm_capped "$(cat "$CM_TMP/hook.title")" "$CM_TMP/hook.findings" "$CM_HOOK_FINDINGS_LIMIT"
-    cm_capped "Tournament candidates ($(grep -c . "$CM_TMP/hook.candidates")):" "$CM_TMP/hook.candidates" "$CM_HOOK_CANDIDATES_LIMIT"
-    if [ -s "$CM_TMP/hook.libraries" ]; then
-      printf 'Libraries:\n'
-      cm_single_line < "$CM_TMP/hook.libraries"
-    fi
     if [ "$unchecked" -gt 0 ]; then
       printf '… and %d more changed files not checked yet; they are checked on the next stop, or run check\n' "$unchecked"
     fi

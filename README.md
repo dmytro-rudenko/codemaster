@@ -1,6 +1,6 @@
 # codemaster
 
-A Claude Code plugin that keeps code organised in TypeScript, JavaScript, Python, Go, Rust, Java, Kotlin, C#, PHP, Ruby, C and C++. After each answer a `Stop` hook runs deterministic checks on the files changed on the branch (layout, names, parameters, nesting), looks for functions worth a three-variant tournament and for dependencies without a library summary. When there is something to fix, the hook asks Claude to run the `codemaster` skill.
+A Claude Code plugin that keeps code organised in TypeScript, JavaScript, Python, Go, Rust, Java, Kotlin, C#, PHP, Ruby, C and C++. After each answer a `Stop` hook runs deterministic checks on the files changed on the branch (layout, names, parameters, nesting); before `git commit` a gate asks for the tournament, the library digest and coverage. When there is something to fix, the hooks ask Claude to run the `codemaster` or `finish` skill.
 
 The project's own style comes first: explicit rules (`CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING*`, linter config) outrank the dominant conventions of the existing code, and those outrank the codemaster defaults. The plugin never asks to rename existing folders; any rule can be switched off or tuned in `.codemaster.json`.
 
@@ -23,8 +23,10 @@ claude --plugin-dir <path>/plugins/codemaster
 
 ## What it does
 
-- **`Stop` hook.** Runs after every answer. It stays silent when the changed code files hash the same as at the last check, and it never blocks twice in a row. Otherwise it blocks once with a report and the instruction to run the `codemaster` skill. The hook never breaks a session: every internal error is one line on stderr and exit code 0.
-- **`SessionStart` hook.** Prints the detected layout and two reminders into the context: follow the codemaster rules, and check what the framework or an installed library already does.
+- **`Stop` hook.** Runs `check` on the changed files after every answer, blocks once per file state (it stays silent when the changed code files hash the same as at the last check) with a report and the instruction to run the `codemaster` skill, and records open errors. The hook never breaks a session: every internal error is one line on stderr and exit code 0.
+- **`PostToolUse` hook.** After Write, Edit or MultiEdit it adds the findings of that file to the context. It never blocks. `editCheck: false` turns it off.
+- **`PreToolUse` hook (the commit gate).** Denies `git commit` while errors, tournament candidates, library summaries of changed manifests or the coverage confirmation are open. It is skipped during a merge or rebase. `commitGate: false` turns it off.
+- **`SessionStart` hook.** Prints the detected layout and two reminders into the context: follow the codemaster rules, and check what the framework or an installed library already does. When the branch has open `error` findings it also prints `codemaster: <N> open errors in <F> files on this branch; git commit is blocked until they are fixed.`
 - **Deterministic checks.** ast-grep parses every file into a syntax tree; awk programs walk the tree with the node kinds of each language's grammar. The same rules apply to every language:
 
   | Rule | Checks |
@@ -48,9 +50,9 @@ claude --plugin-dir <path>/plugins/codemaster
   | `lookup-chain` | no chain of 4 or more `if (x == literal) return literal`; use a lookup table (TypeScript, JavaScript, Python) |
   | `simple-package` | no `axios`-like packages for what `fetch` does (`package.json`) |
 
-- **Function tournament.** For a changed function that is complex enough, Claude writes three variants (`first`, `readable`, `optimized`) and test cases. The runner of the language (Node for TypeScript and JavaScript, Python, Ruby, PHP, Go) drops the variants that fail a case and scores the rest by cognitive complexity, length, bytecode (V8, CPython or YARV), speed and closeness to what the runtime executes. The winner goes into the code.
-- **Library digest.** For each npm dependency Claude writes a short summary into `.claude/skills/codemaster-libraries/`, so that later sessions check what an installed library already does before writing the same code.
-- **Coverage.** The `codemaster` skill brings line coverage of the changed modules to 100% of the lines of functions.
+- **Function tournament.** Before a commit, for a changed function that is complex enough, Claude writes three variants (`first`, `readable`, `optimized`) and test cases. The runner of the language (Node for TypeScript and JavaScript, Python, Ruby, PHP, Go) drops the variants that fail a case and scores the rest by cognitive complexity, length, bytecode (V8, CPython or YARV), speed and closeness to what the runtime executes. The winner goes into the code.
+- **Library digest.** Before a commit, for each npm dependency Claude writes a short summary into `.claude/skills/codemaster-libraries/`, so that later sessions check what an installed library already does before writing the same code.
+- **Coverage.** Before a commit the `finish` skill brings line coverage of the changed modules to 100% of the lines of functions.
 - **Audit.** `/codemaster:codemaster-audit [path]` runs the checks over the existing code and fixes it one entity per batch, with a commit for each.
 
 ### Languages
@@ -106,13 +108,17 @@ The hooks and skills call the CLI; you can call it too: `bash <plugin>/cli/codem
 | `tournament --done <dir>` | marks a tournament target as done |
 | `tournament --skip <file>#<name> --reason "<text>"` | skips a function that cannot be isolated |
 | `libraries [--prune] [--index]` | lists dependencies that need a summary; prunes and indexes the summaries |
+| `finish --status` | lists what is open before a commit |
+| `finish --done` | confirms coverage for the current module files |
 | `install` | downloads ast-grep into the data directory |
 | `version` | prints the version |
+| `hook-pre-tool-use`, `hook-post-tool-use` | the gate and edit hook entry points |
 | `hook-stop`, `hook-session-start` | the hook entry points |
 
 Skills:
 
 - `codemaster:codemaster` is invoked by the hook and while you write code.
+- `codemaster:finish` (`/codemaster:finish`) runs the tournament, the library digest and coverage before a commit.
 - `codemaster:codemaster-audit` is started by you with `/codemaster:codemaster-audit [path]`.
 
 ## Requirements

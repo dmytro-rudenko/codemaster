@@ -100,7 +100,7 @@ cm_library_summaries() {
 # Writes $CM_TMP/libraries.diff with lines "add|stale|remove|missing|more ..." in report order.
 cm_library_diff() {
   local name dirs installed file per_run
-  per_run=$(cm_cfg libraryDigestPerRun)
+  per_run=${1:-$(cm_cfg libraryDigestPerRun)}
   cm_library_manifests
   cm_library_declared > "$CM_TMP/libraries.declared"
   cm_library_summaries > "$CM_TMP/libraries.summaries"
@@ -164,15 +164,6 @@ cm_library_lines() {
     $1 == "missing" { if (limit > 0 && ++missings > limit) { more++; next } }
     { print }
     END { if (more > 0) printf "… and %d more\n", more }' "$CM_TMP/libraries.diff"
-}
-
-# For the Stop hook: sets CM_LIBRARIES_BLOCKING and prints the capped lines.
-cm_library_summary() {
-  cm_library_diff
-  if grep -q -E '^(add|stale|remove|more) ' "$CM_TMP/libraries.diff"; then
-    CM_LIBRARIES_BLOCKING=1
-  fi
-  cm_library_lines "$1"
 }
 
 cm_library_writable() {
