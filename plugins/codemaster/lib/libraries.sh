@@ -100,7 +100,7 @@ cm_library_summaries() {
 # Writes $CM_TMP/libraries.diff with lines "add|stale|remove|missing|more ..." in report order.
 cm_library_diff() {
   local name dirs installed file per_run
-  per_run=$(cm_cfg libraryDigestPerRun)
+  per_run=${1:-$(cm_cfg libraryDigestPerRun)}
   cm_library_manifests
   cm_library_declared > "$CM_TMP/libraries.declared"
   cm_library_summaries > "$CM_TMP/libraries.summaries"
