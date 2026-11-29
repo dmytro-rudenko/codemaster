@@ -12,9 +12,9 @@ codemaster: хук не губить невиправлені знахідки (
 Готово, коли спека погоджена, план виконано, тести зелені.
 
 ## Now
-1. Building: хвилі 0–1 закриті; Task 1 (стан, проводка) зелений, 27 приймальних тестів ще червоні.
-2. Нічого не блокує.
-3. Далі: хвиля 2 — Tasks 2, 3, 4, 5 паралельно субагентами; перевірка `bash tests/run.sh`.
+1. Building: хвилі 0–2 закриті; червоні лише тести Task 6 (gate.test.sh) і Task 7 (manifest).
+2. Нічого не блокує. Після хвилі 3 — повторний mutator finish.sh разом з gate-тестами.
+3. Далі: хвиля 3 — Task 6 (lib/gate.sh рішення) і Task 7 (скіли, README, 0.5.0); `bash tests/run.sh gate`, `bash tests/run.sh manifest`.
 
 ## Timeline
 
@@ -39,3 +39,6 @@ codemaster: хук не губить невиправлені знахідки (
 - 01:52 ● 642d4d4 test: acceptance tests for the commit gate, edit check and open findings
 - 01:52 ● b28813d chore(plan): wave 0 done
 - 01:56 ✎ Хвиля 1 (inline): lib/state.sh + проводка; mutator: 4 еквівалентні мутанти прибрано спрощенням (статус cm_open_findings_read не має значення), далі exit 0
+- 01:56 ● ae89a71 feat(hooks): state helpers and wiring for the gate and edit hooks
+- 01:56 ● 1926d3f chore(plan): wave 1 done
+- 02:02 ✎ Хвиля 2: Tasks 2–5, 158/11/1 (червоні — лише Task 6/7). Ruling: мутанти-виживці в edit.sh — статус повернення ігнорує cm_hook_entry, pwd -P і PATH-ast-grep не відтворюються дешево; finish.sh перевірити мутатором після Task 6 з gate-тестами; libraries.sh (54) і hook.sh (74) — понад 50 сайтів, пропущено

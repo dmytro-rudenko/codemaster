@@ -667,7 +667,7 @@ cm_open_findings_read() {
 - Produces: `cm_commit_directory <cwd> <command>` — друкує абсолютний каталог коміту й повертає 0, коли команда містить коміт; повертає 1 без виводу інакше. Каталог: `<cwd>`, потім кожен `cd <dir>` попередніх сегментів (відносний — від поточного, абсолютний — як є), потім `-C <dir>` самого сегмента. Перший коміт у команді вирішує.
 - Зберігає стаб `cm_gate_pre_tool_use` з Task 1 без змін.
 
-- [ ] **Step 1: unit-тест `tests/commit-detect.test.sh`:**
+- [x] **Step 1: unit-тест `tests/commit-detect.test.sh`:**
 
 ```bash
 # lib/gate.sh: which Bash commands are a git commit, and where.
@@ -696,9 +696,9 @@ test_not_commits() {
 }
 ```
 
-- [ ] **Step 2: запустити** — `bash tests/run.sh commit-detect`, expect 2 `FAIL`.
-- [ ] **Step 3: реалізувати в `lib/gate.sh`** один awk-прохід (`cm_awk`) з `-v cwd=`: розбити на сегменти по `&&`, `||`, `;`, `|`, `\n` поза лапками (`'` і `"`); у сегменті розбити на слова з урахуванням лапок; пропустити слова виду `^[A-Za-z_][A-Za-z0-9_]*=`; якщо перше слово `cd` — оновити каталог (`..` не нормалізується, лише склеювання `dir/sub`); якщо перше слово `git` — пропускати опції: `-C` (наступне слово — каталог, застосувати), `-c` (пропустити наступне), слова на `-`; наступне слово рівно `commit` → надрукувати каталог і вийти з 0. Кінець без коміту — вихід 1.
-- [ ] **Step 4: запустити** — `bash tests/run.sh commit-detect`, expect `ok` обох.
+- [x] **Step 2: запустити** — `bash tests/run.sh commit-detect`, expect 2 `FAIL`.
+- [x] **Step 3: реалізувати в `lib/gate.sh`** один awk-прохід (`cm_awk`) з `-v cwd=`: розбити на сегменти по `&&`, `||`, `;`, `|`, `\n` поза лапками (`'` і `"`); у сегменті розбити на слова з урахуванням лапок; пропустити слова виду `^[A-Za-z_][A-Za-z0-9_]*=`; якщо перше слово `cd` — оновити каталог (`..` не нормалізується, лише склеювання `dir/sub`); якщо перше слово `git` — пропускати опції: `-C` (наступне слово — каталог, застосувати), `-c` (пропустити наступне), слова на `-`; наступне слово рівно `commit` → надрукувати каталог і вийти з 0. Кінець без коміту — вихід 1.
+- [x] **Step 4: запустити** — `bash tests/run.sh commit-detect`, expect `ok` обох.
 
 ---
 
@@ -724,9 +724,9 @@ test_not_commits() {
 - Produces: `cm_finish_command [--status|--done]` — замінює стаб Task 1; без аргументів = `--status`; невідомий аргумент — `cm_stderr "usage: codemaster finish [--status|--done]"`, код 2.
 - Produces: `cm_library_diff [per_run]` — необов'язковий ліміт; без аргументу поводиться як зараз (`libraryDigestPerRun`).
 
-- [ ] **Step 1: побачити червоне** — `bash tests/run.sh finish`, expect `FAIL` для всіх тестів, крім `test_an_empty_module_set_needs_no_confirmation` і, можливо, `test_bare_finish_is_status` (стаб друкує `finish: clean`).
-- [ ] **Step 2: `cm_library_diff`** у `lib/libraries.sh`: перший рядок функції — `per_run=${1:-$(cm_cfg libraryDigestPerRun)}` замість `per_run=$(cm_cfg libraryDigestPerRun)`. Нічого іншого не змінювати.
-- [ ] **Step 3: `lib/finish.sh`:**
+- [x] **Step 1: побачити червоне** — `bash tests/run.sh finish`, expect `FAIL` для всіх тестів, крім `test_an_empty_module_set_needs_no_confirmation` і, можливо, `test_bare_finish_is_status` (стаб друкує `finish: clean`).
+- [x] **Step 2: `cm_library_diff`** у `lib/libraries.sh`: перший рядок функції — `per_run=${1:-$(cm_cfg libraryDigestPerRun)}` замість `per_run=$(cm_cfg libraryDigestPerRun)`. Нічого іншого не змінювати.
+- [x] **Step 3: `lib/finish.sh`:**
 
 ```bash
 # finish: what is still open before a commit (errors, tournament, libraries, coverage) and the coverage confirmation.
@@ -792,7 +792,7 @@ cm_finish_coverage_hash() {
 - `--done`: `cm_finish_status`; відкриті `errors`/`tournament`/`libraries` → друкувати лише їхні рядки, код 1; інакше `printf '{"coverageHash": "%s"}\n' "$CM_FINISH_COVERAGE_HASH" | cm_write_atomic "$(cm_state_directory)/$CM_FINISH_FILE"`, друкувати `finish: coverage confirmed`, код 0.
 - Поза git: друкувати `codemaster: not a git repository`, код 2.
 
-- [ ] **Step 4: запустити** — `bash tests/run.sh finish`, expect `ok` для всіх шести; `bash tests/run.sh libraries`, expect усі `ok` (старі тести дайджесту не змінились).
+- [x] **Step 4: запустити** — `bash tests/run.sh finish`, expect `ok` для всіх шести; `bash tests/run.sh libraries`, expect усі `ok` (старі тести дайджесту не змінились).
 
 ---
 
@@ -808,15 +808,15 @@ cm_finish_coverage_hash() {
 - Consumes: `CM_HOOK_INPUT_FLAT`, `CM_PROJECT_ROOT`, `CM_CFG_HOOK` (Task 1, `cm_hook_entry`).
 - Produces: `cm_edit_post_tool_use` — замінює стаб; друкує один JSON-об'єкт або нічого; завжди повертає 0.
 
-- [ ] **Step 1: побачити червоне** — `bash tests/run.sh edit-hook`, expect `FAIL` для `test_an_edited_file_with_a_finding_gives_context`, `test_a_relative_path_gives_the_same_context`, `test_a_file_name_with_a_space_is_checked`, `test_many_findings_are_capped_at_ten_lines`.
-- [ ] **Step 2: реалізувати** `cm_edit_post_tool_use` у `lib/edit.sh`:
+- [x] **Step 1: побачити червоне** — `bash tests/run.sh edit-hook`, expect `FAIL` для `test_an_edited_file_with_a_finding_gives_context`, `test_a_relative_path_gives_the_same_context`, `test_a_file_name_with_a_space_is_checked`, `test_many_findings_are_capped_at_ten_lines`.
+- [x] **Step 2: реалізувати** `cm_edit_post_tool_use` у `lib/edit.sh`:
   1. `[ "$CM_CFG_HOOK" = "true" ] || return 0`; `[ "$(cm_cfg editCheck)" = "true" ] || return 0`; `cm_is_repository || return 0`.
   2. `path=$(cm_flat_get tool_input/file_path < "$CM_HOOK_INPUT_FLAT")`; порожньо → 0. Абсолютний (`/…` або `X:…`) — відрізати префікс `$CM_PROJECT_ROOT/` (також `$(cd "$CM_PROJECT_ROOT" && pwd -P)/`), інакше — повернути 0 (поза проєктом). Відносний — як є, без `./`.
   3. `printf '%s\n' "$path" | cm_select_sources | cm_exclude_filter > "$CM_TMP/edit.files"`; порожньо → 0.
   4. ast-grep: `[ -x "$(cm_installed_binary)" ] || cm_has_command ast-grep || return 0` — перевірити в `lib/astgrep.sh`, яка функція знаходить бінарник без завантаження (`cm_ensure_ast_grep` завантажує — її не викликати; якщо є функція пошуку без завантаження, використати її).
   5. `cm_run_checks "$CM_TMP/edit.files" ""`; рядки знахідок — `cm_report text | grep -E '^(error|warning) '` у `$CM_TMP/edit.lines`; порожньо → 0.
   6. Текст: `codemaster found <E> errors, <W> warnings in <path>:`, далі `head -n 10`, далі `… and <N> more` при більше ніж 10; через `cm_single_line` для кожного рядка; JSON — `printf '{"hookSpecificOutput":{"hookEventName":"PostToolUse","additionalContext":%s}}\n' "$(cm_json_quote "$text")"`.
-- [ ] **Step 3: запустити** — `bash tests/run.sh edit-hook`, expect усі 6 `ok`.
+- [x] **Step 3: запустити** — `bash tests/run.sh edit-hook`, expect усі 6 `ok`.
 
 ---
 
@@ -832,14 +832,14 @@ cm_finish_coverage_hash() {
 - Consumes: `cm_open_findings_write`, `cm_open_findings_read`, `cm_write_atomic` (Task 1).
 - Produces: `CM_HOOK_OPEN_FILE="open-findings.json"`.
 
-- [ ] **Step 1: побачити червоне** — `bash tests/run.sh hook` і `bash tests/run.sh session`, expect `FAIL` перелічених тестів; старі тести `ok`.
-- [ ] **Step 2: `cm_hook_stop`.**
+- [x] **Step 1: побачити червоне** — `bash tests/run.sh hook` і `bash tests/run.sh session`, expect `FAIL` перелічених тестів; старі тести `ok`.
+- [x] **Step 2: `cm_hook_stop`.**
   - `CM_HOOK_HEADER` стає функцією `cm_hook_header`: коли `commitGate` — `true`, `Run the codemaster skill (codemaster:codemaster) for this branch: fix the findings now. The tournament, coverage and the library digest run before git commit (/codemaster:finish).`; інакше — `Run the codemaster skill (codemaster:codemaster) for this branch: fix the findings now. Run /codemaster:finish for the tournament, coverage and the library digest.`
   - Гілка `stop_hook_active = true`: після `cm_read_deferred` і складання `$CM_TMP/hook.checked` — `cm_ensure_ast_grep 2>/dev/null` і, коли вдалося, `cm_run_checks "$CM_TMP/hook.checked" "$CM_TMP/hook.pending.styles"` та `cm_open_findings_write "$state/$CM_HOOK_OPEN_FILE" "$CM_TMP/hook.checked" "$CM_TMP/findings"`; потім `cm_record_checked` і `return 0` як зараз; нічого не друкувати.
   - Основна гілка: видалити `cm_find_candidates …`, блок `libraryDigest`/`cm_library_summary`, `CM_LIBRARIES_BLOCKING` і обидва `cm_capped "Tournament candidates …"` та `Libraries:` з `reason`. Після `cm_run_checks` — `cm_open_findings_write "$state/$CM_HOOK_OPEN_FILE" "$CM_TMP/hook.files" "$CM_TMP/findings"`. Умова мовчання: `[ -z "$profile" ] && [ ! -s "$CM_TMP/hook.findings" ]`.
   - `cm_record_checked`: замінити `cat "$CM_TMP/state.json" > "$CM_HOOK_STATE"` на `cm_write_atomic "$CM_HOOK_STATE" < "$CM_TMP/state.json"`; `cm_write_path_list` — писати у `$CM_TMP/deferred.json`, потім `cm_write_atomic "$state/$CM_HOOK_DEFERRED_FILE" < "$CM_TMP/deferred.json"`.
-- [ ] **Step 3: `cm_session_start`:** після наявних рядків — коли `cm_is_repository` і `state=$(cm_state_directory)`: `cm_open_findings_read "$state/$CM_HOOK_OPEN_FILE"` → для кожного рядка порівняти хеш з `cm_hash_file "$CM_PROJECT_ROOT/$path"`; сума `errors` і кількість файлів з поточним хешем; коли сума > 0 — `printf 'codemaster: %d open errors in %d files on this branch; git commit is blocked until they are fixed.\n'`. Коли `commitGate` — `false`, друге речення — `run /codemaster:finish before committing.` *(рішення виконавця: текст спеки фіксує лише варіант з межею).* Нічого не перевіряти наново.
-- [ ] **Step 4: запустити** — `bash tests/run.sh hook` і `bash tests/run.sh session`, expect усі `ok`.
+- [x] **Step 3: `cm_session_start`:** після наявних рядків — коли `cm_is_repository` і `state=$(cm_state_directory)`: `cm_open_findings_read "$state/$CM_HOOK_OPEN_FILE"` → для кожного рядка порівняти хеш з `cm_hash_file "$CM_PROJECT_ROOT/$path"`; сума `errors` і кількість файлів з поточним хешем; коли сума > 0 — `printf 'codemaster: %d open errors in %d files on this branch; git commit is blocked until they are fixed.\n'`. Коли `commitGate` — `false`, друге речення — `run /codemaster:finish before committing.` *(рішення виконавця: текст спеки фіксує лише варіант з межею).* Нічого не перевіряти наново.
+- [x] **Step 4: запустити** — `bash tests/run.sh hook` і `bash tests/run.sh session`, expect усі `ok`.
 
 ---
 
