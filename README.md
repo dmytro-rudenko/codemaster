@@ -100,6 +100,7 @@ The hooks and skills call the CLI; you can call it too: `bash <plugin>/cli/codem
 | Command | Does |
 |---|---|
 | `check [paths...] [--all] [--json]` | checks the changed files (or the given paths, or all files); exit code 1 when there are errors |
+| `check --fix [paths\|--all]` | applies prefer-destructuring and the safe file-name-suffix renames, then checks |
 | `conventions [--refresh]` | scans the project and writes the profile into `.codemaster.json` |
 | `tournament --candidates` | lists changed functions worth a tournament |
 | `tournament <dir>` | runs a tournament on a prepared directory |

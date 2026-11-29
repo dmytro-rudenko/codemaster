@@ -5,7 +5,7 @@
 CM_SELF="${BASH_SOURCE[0]}"
 CM_SELF="${CM_SELF//\\//}"
 CM_ROOT=$(cd "$(dirname "$CM_SELF")/.." && pwd)
-CM_VERSION="0.4.0"
+CM_VERSION="0.4.1"
 
 . "$CM_ROOT/lib/common.sh"
 . "$CM_ROOT/lib/config.sh"
@@ -13,13 +13,14 @@ CM_VERSION="0.4.0"
 . "$CM_ROOT/lib/files.sh"
 . "$CM_ROOT/lib/astgrep.sh"
 . "$CM_ROOT/lib/check.sh"
+. "$CM_ROOT/lib/fix.sh"
 . "$CM_ROOT/lib/conventions.sh"
 . "$CM_ROOT/lib/libraries.sh"
 . "$CM_ROOT/lib/tournament.sh"
 . "$CM_ROOT/lib/hook.sh"
 
 cm_usage() {
-  cm_stderr "usage: codemaster <check|conventions|tournament|libraries|install|hook-stop|hook-session-start|version> [arguments]"
+  cm_stderr "usage: codemaster <check [--fix]|conventions|tournament|libraries|install|hook-stop|hook-session-start|version> [arguments]"
 }
 
 cm_main() {
