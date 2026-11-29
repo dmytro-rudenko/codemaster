@@ -243,3 +243,14 @@ test_a_file_name_with_a_space_is_renamed() {
   assert_contains "$OUTPUT" 'renamed src/user/user data.consts.ts -> src/user/consts.ts (1 imports rewritten)'
   assert_contains "$(cat "$directory/src/user/user.service.ts")" "from './consts';"
 }
+
+test_a_partial_reference_keeps_its_underscore() {
+  local directory
+  directory=$(fix_project)
+  put "$directory/src/panel/_panel.module.scss" '.panel { color: blue; }\n'
+  put "$directory/src/panel/theme.scss" "@import './_panel.module.scss';\n"
+  commit_all "$directory"
+  run_in "$directory" check --fix --all
+  assert_file "$directory/src/panel/_panel.scss"
+  assert_contains "$(cat "$directory/src/panel/theme.scss")" "@import './_panel.scss';"
+}
