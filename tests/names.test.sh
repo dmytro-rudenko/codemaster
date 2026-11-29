@@ -61,3 +61,23 @@ test_a_style_file_in_a_folder_with_a_space_is_renamed_without_the_suffix() {
   run_in "$directory" check src
   assert_match '^warning file-name-suffix src/my button/button\.styles\.css:1 rename to src/my button/button\.css$' "$OUTPUT"
 }
+
+test_new_abbreviations_are_reported() {
+  local directory word
+  directory=$(new_project '{"layout": "off"}')
+  for word in loc qty amt lst dt tbl col pkg cmd srv calc gen; do
+    put "$directory/src/$word.ts" "export function read${word}(${word}: number): number { return ${word}; }\n"
+  done
+  run_in "$directory" check src
+  for word in loc qty amt lst dt tbl col pkg cmd srv calc gen; do
+    assert_match "^error name-abbreviation src/$word\\.ts:1 $word contains abbreviation $word\$" "$OUTPUT"
+  done
+}
+
+test_an_allowlisted_new_abbreviation_passes() {
+  local directory
+  directory=$(new_project '{"layout": "off", "abbreviationAllowlist": ["qty"]}')
+  put "$directory/src/stock.ts" 'export function readStock(qty: number): number { return qty; }\n'
+  run_in "$directory" check src
+  assert_not_contains "$OUTPUT" "abbreviation qty"
+}

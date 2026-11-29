@@ -211,7 +211,10 @@ function check_layout(    position, own, is_shape, folder, size_limit, line_coun
         continue
       }
       is_shape = kind == "interface" || kind == "type"
-      folder = is_shape ? cfg_get("roles/interfaces/0") : cfg_get("roles/consts/0")
+      folder = declaration_folder(is_shape ? "interfaces" : "consts")
+      if (folder == "") {
+        folder = is_shape ? cfg_get("roles/interfaces/0") : cfg_get("roles/consts/0")
+      }
       finding("error", "layout-forbidden-declaration", decl_line[position], kind " " decl_name[position] " belongs in " folder)
     }
   }
@@ -581,7 +584,7 @@ function skipped_name(name) {
 }
 
 function check_naming(    allowlist, word_limit, prefix, position, node, name, abbreviation, word_count) {
-  ABBREVIATIONS = " cfg conf ctx req res msg btn tmp temp val idx err cb fn str num arr obj elem el evt e args params prev cur curr cnt len mgr svc repo impl init info ref usr pwd addr src dst desc opts env doc docs db "
+  ABBREVIATIONS = " cfg conf ctx req res msg btn tmp temp val idx err cb fn str num arr obj elem el evt e args params prev cur curr cnt len mgr svc repo impl init info ref usr pwd addr src dst desc opts env doc docs db loc qty amt lst dt tbl col pkg cmd srv calc gen "
   allowlist = " " cfg_joined("abbreviationAllowlist") language_allowlist()
   word_limit = rule_limit("name-word-count", 4)
   prefix = global == "1" ? "" : entity
