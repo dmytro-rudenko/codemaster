@@ -12,9 +12,9 @@ codemaster: `check --fix` детерміновано виправляє `prefer-
 Готово, коли спека погоджена, план виконано, тести зелені.
 
 ## Now
-1. Building: хвилі 0–1 закриті; червоні лише тести перейменувань (Task 3) і manifest (Task 4).
-2. Нічого не блокує. Після Task 3 — mutator на lib/fix.sh.
-3. Далі: хвиля 2 — Task 3 (перейменування) і Task 4 (документація, 0.4.1).
+1. Building: усі хвилі закриті, 154 тести зелені.
+2. Нічого не блокує.
+3. Далі: Finish — whole-branch review, fix wave, закриття журналу, gh pr ready.
 
 ## Timeline
 
@@ -36,3 +36,7 @@ codemaster: `check --fix` детерміновано виправляє `prefer-
 - 05:22 ● e032cf2 test: acceptance tests for check --fix
 - 05:22 ● d53456d chore(plan): wave 0 done
 - 05:26 ✎ Хвиля 1: Task 1 (--fix, деструктуризація, звіт) і Task 2 (references.awk); 136/17/1, червоні лише Task 3/4. mutator не читає awk — references.awk покрито лише юніт-тестами
+- 05:26 ● 9b12895 feat(check): --fix with prefer-destructuring and the fixes report
+- 05:26 ● c522c1e feat(fix): classify references to a file by name
+- 05:26 ● 480fa1d chore(plan): wave 1 done
+- 05:32 ✎ Хвиля 2: перейменування і документація; mutator fix.sh: 1 реальний виживець вбито тестом, решта — невикористані статуси і недосяжні шляхи помилок
