@@ -855,8 +855,8 @@ cm_finish_coverage_hash() {
 - Consumes: `cm_commit_directory` (Task 2), `cm_finish_status` (Task 3), `CM_HOOK_INPUT_FLAT` (Task 1).
 - Produces: `cm_gate_pre_tool_use` — замінює стаб; друкує JSON `deny` або нічого; завжди повертає 0.
 
-- [ ] **Step 1: побачити червоне** — `bash tests/run.sh gate`, expect `FAIL` для тестів з `denied`.
-- [ ] **Step 2: реалізувати** у `lib/gate.sh` (функцію `cm_commit_directory` не змінювати):
+- [x] **Step 1: побачити червоне** — `bash tests/run.sh gate`, expect `FAIL` для тестів з `denied`.
+- [x] **Step 2: реалізувати** у `lib/gate.sh` (функцію `cm_commit_directory` не змінювати):
   1. `[ "$(cm_flat_get tool_name < "$CM_HOOK_INPUT_FLAT")" = "Bash" ] || return 0`.
   2. `directory=$(cm_commit_directory "$CM_PROJECT_ROOT" "$(cm_flat_get tool_input/command < "$CM_HOOK_INPUT_FLAT")") || return 0`; `[ -d "$directory" ] || return 0`.
   3. `CM_PROJECT_ROOT=$(cd "$directory" && git rev-parse --show-toplevel 2>/dev/null) || return 0`; порожньо → 0; `cm_config_load "$CM_PROJECT_ROOT"`; скинути `CM_DIFF_BASE_DONE=` і `CM_LAYOUT=`.
@@ -865,7 +865,7 @@ cm_finish_coverage_hash() {
   6. `cm_finish_status > "$CM_TMP/gate.out" 2>/dev/null`; код 0 або 2 → `return 0`.
   7. `printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":%s}}\n' "$(cm_json_quote "$(printf 'codemaster: git commit is blocked. Run the codemaster:finish skill (/codemaster:finish).\n'; cm_single_line < "$CM_TMP/gate.out")")"`.
   8. Будь-яка невдала команда раніше — `return 0` без виводу (ніяких `set -e`).
-- [ ] **Step 3: запустити** — `bash tests/run.sh gate` і `bash tests/run.sh commit-detect`, expect усі `ok`.
+- [x] **Step 3: запустити** — `bash tests/run.sh gate` і `bash tests/run.sh commit-detect`, expect усі `ok`.
 
 ---
 
@@ -880,8 +880,8 @@ cm_finish_coverage_hash() {
 **Interfaces:**
 - Consumes: CLI `finish --status | --done` (Task 3), поля `commitGate`, `editCheck` (Task 1).
 
-- [ ] **Step 1: побачити червоне** — `bash tests/run.sh manifest`, expect `FAIL` для чотирьох перелічених тестів.
-- [ ] **Step 2: `skills/finish/SKILL.md`:**
+- [x] **Step 1: побачити червоне** — `bash tests/run.sh manifest`, expect `FAIL` для чотирьох перелічених тестів.
+- [x] **Step 2: `skills/finish/SKILL.md`:**
 
 ```markdown
 ---
@@ -903,7 +903,7 @@ The commit gate denies `git commit` while `finish --status` lists open checks. E
 7. Report: coverage of the changed modules, tournament winners and skipped functions, libraries added or removed, and every `rules.<id>` you wrote with its reason.
 ```
 
-- [ ] **Step 3: `skills/codemaster/SKILL.md`:** `version: '0.5.0'`; у «After the Stop hook» — перший абзац: `The hook blocks with a report that starts with \`Run the codemaster skill (codemaster:codemaster) for this branch: fix the findings now.\``; лишити кроки 1, 2, 6, 7 (перенумерувати 1–4; у звіті прибрати турнір, бібліотеки, покриття); видалити кроки 3, 4, 5; додати розділ:
+- [x] **Step 3: `skills/codemaster/SKILL.md`:** `version: '0.5.0'`; у «After the Stop hook» — перший абзац: `The hook blocks with a report that starts with \`Run the codemaster skill (codemaster:codemaster) for this branch: fix the findings now.\``; лишити кроки 1, 2, 6, 7 (перенумерувати 1–4; у звіті прибрати турнір, бібліотеки, покриття); видалити кроки 3, 4, 5; додати розділ:
 
 ```markdown
 ## Before git commit
@@ -912,10 +912,10 @@ The tournament, the library digest and coverage run in the `finish` skill (`code
 ```
 
   `skills/codemaster-audit/SKILL.md`: `version: '0.5.0'`; у кроці 3 «with the command order of step 5 of the `codemaster` skill» → «with the command order of step 5 of the `finish` skill».
-- [ ] **Step 4: `references/rules.md`:** у таблицю `.codemaster.json` після рядка `hook` додати `| \`commitGate\` | boolean | \`true\` |` і `| \`editCheck\` | boolean | \`true\` |`.
-- [ ] **Step 5: `README.md`:** у переліку хуків замінити опис `Stop` (рядок 26) на: Stop runs `check` on the changed files, blocks once per file state, and records open errors; додати пункти `PostToolUse` (after Write, Edit or MultiEdit: the findings of that file as context, never blocks) і `PreToolUse` (the commit gate: denies `git commit` while errors, tournament candidates, library summaries of changed manifests or the coverage confirmation are open; skipped during a merge or rebase; `commitGate: false` turns it off); у `SessionStart` додати рядок про відкриті `error`; у таблицю команд — `| \`finish --status\` | lists what is open before a commit |`, `| \`finish --done\` | confirms coverage for the current module files |`, `| \`hook-pre-tool-use\`, \`hook-post-tool-use\` | the gate and edit hook entry points |` (до рядка `hook-stop`); у розділ скілів — `- \`codemaster:finish\` (\`/codemaster:finish\`) runs the tournament, the library digest and coverage before a commit.`; у перше речення README — «After each answer a \`Stop\` hook runs deterministic checks … ; before \`git commit\` a gate asks for the tournament, the library digest and coverage.» замість згадки, що Stop шукає кандидатів і бібліотеки.
-- [ ] **Step 6: версія і опис:** `plugins/codemaster/.claude-plugin/plugin.json` `"version": "0.5.0"`; `.claude-plugin/marketplace.json` `plugins/0/version` → `"0.5.0"`; `description` в обох: `Code-organisation rules for TypeScript, JavaScript, Python, Go, Rust, Java, Kotlin, C#, PHP, Ruby, C and C++: a Stop hook and an edit hook run deterministic checks (layout, names, parameters, nesting), a commit gate asks for a three-variant function tournament, a library digest and coverage, and the codemaster skills fix what they find while following the project's own conventions first. Written in bash: it needs only bash, git and the standard POSIX tools, and fetches ast-grep by itself on first use.`; `cli/codemaster.sh` `CM_VERSION="0.5.0"`.
-- [ ] **Step 7: запустити** — `bash tests/run.sh manifest`, expect усі `ok`.
+- [x] **Step 4: `references/rules.md`:** у таблицю `.codemaster.json` після рядка `hook` додати `| \`commitGate\` | boolean | \`true\` |` і `| \`editCheck\` | boolean | \`true\` |`.
+- [x] **Step 5: `README.md`:** у переліку хуків замінити опис `Stop` (рядок 26) на: Stop runs `check` on the changed files, blocks once per file state, and records open errors; додати пункти `PostToolUse` (after Write, Edit or MultiEdit: the findings of that file as context, never blocks) і `PreToolUse` (the commit gate: denies `git commit` while errors, tournament candidates, library summaries of changed manifests or the coverage confirmation are open; skipped during a merge or rebase; `commitGate: false` turns it off); у `SessionStart` додати рядок про відкриті `error`; у таблицю команд — `| \`finish --status\` | lists what is open before a commit |`, `| \`finish --done\` | confirms coverage for the current module files |`, `| \`hook-pre-tool-use\`, \`hook-post-tool-use\` | the gate and edit hook entry points |` (до рядка `hook-stop`); у розділ скілів — `- \`codemaster:finish\` (\`/codemaster:finish\`) runs the tournament, the library digest and coverage before a commit.`; у перше речення README — «After each answer a \`Stop\` hook runs deterministic checks … ; before \`git commit\` a gate asks for the tournament, the library digest and coverage.» замість згадки, що Stop шукає кандидатів і бібліотеки.
+- [x] **Step 6: версія і опис:** `plugins/codemaster/.claude-plugin/plugin.json` `"version": "0.5.0"`; `.claude-plugin/marketplace.json` `plugins/0/version` → `"0.5.0"`; `description` в обох: `Code-organisation rules for TypeScript, JavaScript, Python, Go, Rust, Java, Kotlin, C#, PHP, Ruby, C and C++: a Stop hook and an edit hook run deterministic checks (layout, names, parameters, nesting), a commit gate asks for a three-variant function tournament, a library digest and coverage, and the codemaster skills fix what they find while following the project's own conventions first. Written in bash: it needs only bash, git and the standard POSIX tools, and fetches ast-grep by itself on first use.`; `cli/codemaster.sh` `CM_VERSION="0.5.0"`.
+- [x] **Step 7: запустити** — `bash tests/run.sh manifest`, expect усі `ok`.
 
 ---
 

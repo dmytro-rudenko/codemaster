@@ -12,9 +12,9 @@ codemaster: хук не губить невиправлені знахідки (
 Готово, коли спека погоджена, план виконано, тести зелені.
 
 ## Now
-1. Building: хвилі 0–2 закриті; червоні лише тести Task 6 (gate.test.sh) і Task 7 (manifest).
-2. Нічого не блокує. Після хвилі 3 — повторний mutator finish.sh разом з gate-тестами.
-3. Далі: хвиля 3 — Task 6 (lib/gate.sh рішення) і Task 7 (скіли, README, 0.5.0); `bash tests/run.sh gate`, `bash tests/run.sh manifest`.
+1. Building: усі хвилі закриті, 171 тест зелений.
+2. Нічого не блокує.
+3. Далі: Finish — whole-branch review (sonnet xhigh), security-review, fix wave, тест кінцевого стану, закриття журналу, gh pr ready.
 
 ## Timeline
 
@@ -42,3 +42,9 @@ codemaster: хук не губить невиправлені знахідки (
 - 01:56 ● ae89a71 feat(hooks): state helpers and wiring for the gate and edit hooks
 - 01:56 ● 1926d3f chore(plan): wave 1 done
 - 02:02 ✎ Хвиля 2: Tasks 2–5, 158/11/1 (червоні — лише Task 6/7). Ruling: мутанти-виживці в edit.sh — статус повернення ігнорує cm_hook_entry, pwd -P і PATH-ast-grep не відтворюються дешево; finish.sh перевірити мутатором після Task 6 з gate-тестами; libraries.sh (54) і hook.sh (74) — понад 50 сайтів, пропущено
+- 02:02 ● 3c8163c feat(gate): recognise git commit in a Bash command
+- 02:02 ● 24be24b feat(finish): finish --status and --done
+- 02:02 ● 4b48025 feat(hooks): PostToolUse check of the edited file
+- 02:02 ● 3cb8de4 feat(hooks): Stop runs only check and records open errors
+- 02:02 ● b564973 chore(plan): wave 2 done
+- 02:15 ✎ Хвиля 3: Task 6 (gate) і Task 7 (docs, 0.5.0); повний прогін зелений. Mutator: виживці в gate.sh — лише return 0→1 (статус хука ігнорується); у finish.sh два реальні виживці вбито двома тестами, решта — шляхи без ast-grep/незаписуваного стану та libraryDigestDev (Ruling: не тестуємо, низький ризик)
