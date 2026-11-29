@@ -173,3 +173,29 @@ test_a_repository_without_commits_does_not_break_the_gate() {
     *) fail "unexpected output: $OUTPUT" ;;
   esac
 }
+
+test_errors_alone_deny_the_commit() {
+  local directory reason
+  directory=$(prepared_repository)
+  printf 'export const LIMIT_EXTRA = 1;\n' >> "$directory/src/user/consts.ts"
+  gate_hook "$directory" 'git commit -m x'
+  denied
+  reason=$(hook_field "$OUTPUT" permissionDecisionReason)
+  assert_match '^errors [0-9]+: error name-entity-prefix src/user/consts\.ts:' "$reason"
+  assert_not_contains "$reason" "coverage not confirmed"
+}
+
+test_a_tournament_candidate_alone_denies_the_commit() {
+  local directory reason
+  command -v node > /dev/null 2>&1 || skip "node is not installed"
+  directory=$(prepared_repository)
+  mkdir -p "$directory/src/utils" "$directory/tests/utils"
+  printf 'export function countWords(text) {\n  let total = 0;\n  let inside = false;\n  for (const character of text) {\n    if (character === " ") {\n      inside = false;\n    } else if (!inside) {\n      inside = true;\n      total += 1;\n    }\n  }\n  return total;\n}\n' > "$directory/src/utils/count.js"
+  printf '// test\n' > "$directory/tests/utils/count.test.js"
+  gate_hook "$directory" 'git commit -m x'
+  denied
+  reason=$(hook_field "$OUTPUT" permissionDecisionReason)
+  assert_match '^tournament 1 candidates$' "$reason"
+  assert_not_contains "$reason" "coverage not confirmed"
+  assert_no_match '^errors ' "$reason"
+}
